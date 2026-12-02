@@ -538,3 +538,35 @@ details.docs-conducao summary { cursor: pointer; font-weight: 700; padding: 8px 
 .icone.repetir { font-size: 1.05rem; }
 .dica-guia { border-left: 3px solid #22c55e; padding-left: 10px; }
 #formViagens { scroll-margin-top: 150px; }
+
+/* Quanto falta faturar este mês */
+.meta-mes { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 14px 16px; margin: 12px 0; }
+.meta-mes .meta-topo { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.meta-mes .meta-topo b { font-size: 1.05rem; }
+.meta-mes .meta-barra { height: 14px; border-radius: 8px; background: var(--cartao-2); border: 1px solid var(--borda); overflow: hidden; margin: 10px 0 8px; }
+.meta-mes .meta-barra div { height: 100%; background: var(--vermelho); border-radius: 8px; transition: width .4s; }
+.meta-mes.cumprida .meta-barra div { background: var(--verde); }
+.meta-mes p { margin: 0; color: var(--suave); font-size: .88rem; line-height: 1.45; }
+.meta-mes p b { color: var(--texto); }
+/* Gráfico mês a mês */
+.legenda-grafico { display: flex; gap: 14px; font-size: .8rem; color: var(--suave); margin: -4px 0 8px; flex-wrap: wrap; }
+.legenda-grafico i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.cor-receita { background: var(--verde); } .cor-gastos { background: var(--vermelho); }
+.grafico-meses { display: flex; align-items: stretch; gap: 4px; background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--raio); padding: 12px 8px 8px; overflow-x: auto; }
+.grafico-meses .gm { flex: 1 0 26px; display: flex; flex-direction: column; align-items: center; cursor: pointer; border-radius: 8px; padding: 2px 0; }
+.grafico-meses .gm.atual { background: var(--cartao-2); }
+.grafico-meses .gm-barras { height: 130px; display: flex; align-items: flex-end; gap: 2px; }
+.grafico-meses .gm-barras span { width: 9px; border-radius: 3px 3px 0 0; min-height: 1px; }
+.grafico-meses .gm small { font-size: .7rem; color: var(--suave); margin-top: 4px; white-space: nowrap; }
+.grafico-meses .gm b { font-size: .66rem; white-space: nowrap; }
+.grafico-meses .vazio { flex: 1; }
+.ranking-duplo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ranking-duplo h3 { margin: 4px 0 6px; font-size: .95rem; }
+@media (min-width: 700px) { .ranking-duplo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* Lembrar o cliente / foto de entrega */
+.lembrar-botoes { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 8px; }
+.lembrar-botoes button.mini { padding: 5px 9px; font-size: .78rem; }
+.badge.lembrar { cursor: pointer; }
+@media (min-width: 1100px) {
+  .painel-fin > .meta-mes, .painel-fin > .pf-grafico, .painel-fin > .pf-ranking, .painel-fin > .pf-ajuda-zip { grid-column: 1 / -1; }
+}

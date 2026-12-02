@@ -180,6 +180,59 @@ function dividasPorCliente() {
 }
 const FiltroV = { txt: '', estado: 'todas', carrinha: '' };
 
+// Mensagem pronta a lembrar o cliente das faturas por pagar
+function mensagemCobranca(nome) {
+  const k = (nome || '').trim().toLowerCase();
+  const vs = dados.viagens.filter((v) => (v.cliente || '').trim().toLowerCase() === k && porCobrarViagem(v) > 0).sort((a, b) => a.data.localeCompare(b.data));
+  const total = vs.reduce((s, v) => s + porCobrarViagem(v), 0);
+  const emp = (typeof Equipa !== 'undefined' && Equipa.empresa?.nome) || 'Transportes Freitas';
+  const linhas = vs.map((v) => {
+    const a = diasAtraso(v);
+    return `• ${v.fatura ? 'Fatura ' + v.fatura : 'Transporte'} de ${dataPT(v.data)} (${v.origem || '?'} → ${v.destino || '?'}): ${euro(porCobrarViagem(v))}`
+      + (v.estado === 'Pago 50%' ? ' (falta metade)' : '') + (a ? ` · venceu há ${a} dia${a > 1 ? 's' : ''}` : '');
+  });
+  return {
+    assunto: `${emp} · ${vs.length > 1 ? 'faturas' : 'fatura'} por liquidar`,
+    texto: `Bom dia,\n\nVimos lembrar que ${vs.length > 1 ? 'estão' : 'está'} por liquidar:\n${linhas.join('\n')}\n\nTotal: ${euro(total)}\n\n`
+      + `Se já fez o pagamento, ignore esta mensagem e, se puder, envie-nos o comprovativo.\n\nObrigado,\n${emp}`,
+    n: vs.length,
+  };
+}
+function telefoneWhatsApp(t) {
+  let n = String(t || '').replace(/[^0-9+]/g, '').replace(/^\+/, '').replace(/^00/, '');
+  if (/^[29]\d{8}$/.test(n)) n = '351' + n; // número português sem indicativo
+  return n.length >= 9 ? n : '';
+}
+async function lembrarCliente(nome, via) {
+  const m = mensagemCobranca(nome);
+  if (!m.n) { aviso('Este cliente não tem nada por pagar.'); return; }
+  const ficha = typeof Clientes !== 'undefined' ? Clientes.fichaPorNome(nome) : null;
+  const tel = telefoneWhatsApp(ficha?.telefone), email = (ficha?.email || '').trim();
+  if (!via) via = tel ? 'whatsapp' : email ? 'email' : 'partilhar';
+  if (via === 'whatsapp' && tel) { // janela nova: o site fica aberto por trás
+    const url = `https://wa.me/${tel}?text=${encodeURIComponent(m.texto)}`;
+    if (!window.open(url, '_blank')) location.href = url;
+    return;
+  }
+  if (via === 'email' && email) { location.href = `mailto:${email}?subject=${encodeURIComponent(m.assunto)}&body=${encodeURIComponent(m.texto)}`; return; }
+  if (navigator.share) { try { await navigator.share({ title: m.assunto, text: m.texto }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(m.texto); aviso('📋 Mensagem copiada — cole no WhatsApp ou no email'); }
+  catch (e) { prompt('Copie a mensagem:', m.texto); }
+}
+// Botões para lembrar um cliente (WhatsApp / email conforme a ficha)
+function botoesLembrar(nome) {
+  const ficha = typeof Clientes !== 'undefined' ? Clientes.fichaPorNome(nome) : null;
+  const n = esc(nome), b = [];
+  if (telefoneWhatsApp(ficha?.telefone)) b.push(`<button type="button" class="mini" data-lembrar="${n}" data-via="whatsapp">💬 WhatsApp</button>`);
+  if ((ficha?.email || '').trim()) b.push(`<button type="button" class="mini" data-lembrar="${n}" data-via="email">✉️ Email</button>`);
+  if (!b.length) b.push(`<button type="button" class="mini" data-lembrar="${n}" data-via="partilhar">📤 Enviar lembrete</button>`);
+  return `<div class="lembrar-botoes">${b.join('')}</div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-lembrar]');
+  if (b) { e.preventDefault(); e.stopPropagation(); lembrarCliente(b.dataset.lembrar, b.dataset.via); }
+}, true);
+
 function calcViagem(v) {
   const kmTotal = N(v.kmCarregado) + N(v.kmVazio);
   const gasoleo = kmTotal * gasoleoPorKm(v.carrinhaId);
@@ -352,6 +405,7 @@ function desenharPainel() {
   if (mes) { const [a, m] = mes.split('-'); $('#tituloPeriodo').textContent = `de ${MESES[Number(m) - 1]} ${a}`; }
   else $('#tituloPeriodo').textContent = `(tudo · ${t.meses} ${t.meses === 1 ? 'mês' : 'meses'})`;
 
+  desenharMetaMes(t);
   const reserva = saldoReserva();
   $('#resultado').innerHTML = [
     linhaR(`Receita das viagens (${t.viagens})`, euro(t.receita)),
@@ -434,14 +488,18 @@ function desenharPainel() {
   [...dados.viagens, ...dados.abastecimentos, ...dados.despesas].forEach((x) => x.data && todos.add(x.data.slice(0, 7)));
   const guardaMes = mes;
   let hm = '<tr><th>Mês</th><th>Viagens</th><th>Receita</th><th>Lucro*</th><th>Sobra**</th></tr>';
+  const porMes = {};
   [...todos].sort().reverse().forEach((m) => {
     mes = m;
     const r = resumoPeriodo();
+    porMes[m] = r;
     const [a, mm] = m.split('-');
     hm += `<tr data-mes="${m}" class="${m === guardaMes ? 'atual' : ''}"><td>${MESES[Number(mm) - 1].slice(0, 3)} ${a}</td><td>${r.viagens}</td>
       <td>${euro(r.receita)}</td><td class="${cls(r.lucro)}">${euro(r.lucro)}</td><td class="${cls(r.sobra)}">${euro(r.sobra)}</td></tr>`;
   });
   mes = guardaMes;
+  desenharGraficoMeses(porMes, guardaMes);
+  desenharRanking();
   $('#tabelaMeses').innerHTML = todos.size
     ? hm + '<caption style="caption-side:bottom;text-align:left;padding:8px;color:var(--suave);font-size:.78rem">* Lucro antes do ordenado. ** Depois do ordenado.</caption>'
     : '<tr><td>Ainda não há registos.</td></tr>';
@@ -456,6 +514,76 @@ function desenharPainel() {
     ? `Última cópia guardada: ${new Date(dados.ultimaCopia).toLocaleString('pt-PT')}`
     : 'Ainda não guardou nenhuma cópia.';
 }
+
+// Quanto falta faturar este mês para pagar tudo (custos fixos, gasóleo, salários e o ordenado)
+function desenharMetaMes(t) {
+  const caixa = $('#metaMes');
+  const precisa = t.gastos + t.ordenado;
+  caixa.hidden = !mes || precisa <= 0;
+  if (caixa.hidden) return;
+  const falta = precisa - t.receita;
+  const feito = Math.max(0, Math.min(1, t.receita / precisa));
+  const atual = mes === hojeISO().slice(0, 7);
+  const [a, m] = mes.split('-').map(Number);
+  const diasFaltam = atual ? new Date(a, m, 0).getDate() - Number(hojeISO().slice(8)) : 0;
+  // cada km carregado ao preço objetivo deixa: preço − gasóleo/km − reserva/km
+  const margemKm = N(P().precoObjetivo) - gasoleoPorKm() - N(P().reserva);
+  const kmFalta = margemKm > 0.05 ? falta / margemKm : null;
+  caixa.classList.toggle('cumprida', falta <= 0);
+  caixa.innerHTML = `<div class="meta-topo"><b>🎯 ${falta > 0 ? (atual ? 'Quanto falta faturar este mês' : 'Faltou faturar neste mês') : 'Custos do mês pagos'}</b>
+      <span>${euro(t.receita)} de ${euro(precisa)} · ${Math.round(feito * 100)}%</span></div>
+    <div class="meta-barra"><div style="width:${feito * 100}%"></div></div>
+    <p>${falta > 0
+    ? `${atual ? 'Faltam' : 'Ficaram a faltar'} <b>${euro(falta)}</b> para pagar os custos fixos, o gasóleo, ${t.salarios ? 'os salários, ' : ''}a reserva e o seu ordenado${atual && diasFaltam > 0 ? ` (faltam ${diasFaltam} dia${diasFaltam > 1 ? 's' : ''} para o fim do mês)` : ''}.`
+      + (kmFalta && atual ? ` São cerca de <b>${num(kmFalta)} km carregados</b> a ${euro(P().precoObjetivo)}/km.` : '')
+    : `✅ Já pagou tudo o que o mês custa, incluindo o seu ordenado. O que entrar a mais é lucro: <b>+${euro(-falta)}</b> até agora.`}</p>`;
+}
+
+// Gráfico dos últimos 12 meses: receita e gastos lado a lado, lucro por baixo
+function desenharGraficoMeses(porMes, atual) {
+  const ms = Object.keys(porMes).sort().slice(-12);
+  const el = $('#graficoMeses');
+  if (!ms.length) { el.innerHTML = '<div class="vazio">Ainda não há registos.</div>'; return; }
+  const max = Math.max(...ms.map((m) => Math.max(porMes[m].receita, porMes[m].gastos)), 1);
+  const curto = (v) => (Math.abs(v) >= 1000 ? (v / 1000).toLocaleString('pt-PT', { maximumFractionDigits: 1 }) + 'k' : Math.round(v).toString());
+  el.innerHTML = ms.map((m) => {
+    const r = porMes[m], [a, mm] = m.split('-');
+    return `<div class="gm ${m === atual ? 'atual' : ''}" data-mes="${m}" title="${MESES[Number(mm) - 1]} ${a}: receita ${euro(r.receita)}, gastos ${euro(r.gastos)}, lucro ${euro(r.lucro)}">
+      <div class="gm-barras"><span class="cor-receita" style="height:${(r.receita / max) * 100}%"></span><span class="cor-gastos" style="height:${(r.gastos / max) * 100}%"></span></div>
+      <small>${MESES[Number(mm) - 1].slice(0, 3)}${ms.some((x) => x.slice(0, 4) !== a) && (mm === '01' || m === ms[0]) ? ' ' + a.slice(2) : ''}</small>
+      <b class="${cls(r.lucro)}">${curto(r.lucro)}</b></div>`;
+  }).join('');
+  el.scrollLeft = el.scrollWidth;
+}
+
+// Clientes e rotas que dão mais lucro no período escolhido
+function desenharRanking() {
+  $('#tituloRanking').textContent = mes ? `(${nomeMes(mes)})` : '(tudo)';
+  const vs = dados.viagens.filter((v) => noPeriodo(v.data));
+  const juntar = (chave, nome) => {
+    const m = new Map();
+    vs.forEach((v) => {
+      const k = chave(v); if (!k) return;
+      const c = calcViagem(v), o = m.get(k) || { nome: nome(v), n: 0, receita: 0, lucro: 0, kc: 0, rk: 0 };
+      o.n++; o.receita += N(v.receita); o.lucro += c.lucro;
+      if (N(v.kmCarregado) > 0) { o.kc += N(v.kmCarregado); o.rk += N(v.receita); }
+      m.set(k, o);
+    });
+    return [...m.values()].sort((a, b) => b.lucro - a.lucro);
+  };
+  const tabela = (lista) => (lista.length
+    ? '<tr><th>Nome</th><th>Viagens</th><th>€/km</th><th>Lucro</th></tr>' + lista.slice(0, 6).map((o, i) => `<tr><td>${['🥇', '🥈', '🥉'][i] || ''} ${esc(o.nome)}</td><td>${o.n}</td>
+      <td class="${o.kc ? (o.rk / o.kc >= N(P().precoObjetivo) ? 'positivo' : 'negativo') : ''}">${o.kc ? euro(o.rk / o.kc) : '—'}</td><td class="${cls(o.lucro)}">${euro(o.lucro)}</td></tr>`).join('')
+      + (lista.length > 6 ? `<tr><td colspan="4" style="color:var(--suave)">… e mais ${lista.length - 6}</td></tr>` : '')
+    : '<tr><td>Sem viagens neste período.</td></tr>');
+  $('#rankingClientes').innerHTML = tabela(juntar((v) => (v.cliente || '').trim().toLowerCase(), (v) => v.cliente.trim()));
+  $('#rankingRotas').innerHTML = tabela(juntar((v) => (v.origem || v.destino ? `${(v.origem || '?').trim().toLowerCase()}→${(v.destino || '?').trim().toLowerCase()}` : ''),
+    (v) => `${(v.origem || '?').trim()} → ${(v.destino || '?').trim()}`));
+}
+$('#graficoMeses').addEventListener('click', (e) => {
+  const g = e.target.closest('[data-mes]');
+  if (g) $(`#tabelaMeses tr[data-mes="${g.dataset.mes}"]`)?.click();
+});
 
 const porDataDesc = (a, b) => (b.data || '').localeCompare(a.data || '');
 const btnEditar = (tipo, id) => `<button class="icone editar" data-tipo="${tipo}" data-id="${id}" aria-label="Editar">✏️</button>`;
@@ -498,14 +626,15 @@ function desenharListas() {
       precos && c.precoKm != null ? `${euro(c.precoKm)}/km` : '', precos && v.fatura ? 'Fat. ' + esc(v.fatura) : '',
       dados.carrinhas.length > 1 && v.carrinhaId ? esc(nomeCarrinha(v.carrinhaId)) : '',
       typeof Equipa !== 'undefined' ? Equipa.autor(v) : ''].filter(Boolean).join(' · ');
-    const botoes = (podeRegistar ? `<button class="icone repetir" data-id="${v.id}" aria-label="Repetir esta viagem" title="Repetir esta viagem (hoje)">↻</button>` : '')
+    const foto = Nuvem.user && podeEditar('viagens', v) ? `<button class="icone foto-entrega" data-id="${v.id}" aria-label="Foto da entrega" title="Tirar foto da entrega / CMR assinado">📷</button>` : '';
+    const botoes = foto + (podeRegistar ? `<button class="icone repetir" data-id="${v.id}" aria-label="Repetir esta viagem" title="Repetir esta viagem (hoje)">↻</button>` : '')
       + (podeEditar('viagens', v) ? btnEditar('viagens', v.id) + btnApagar('viagens', v.id) : '');
     const atraso = precos ? diasAtraso(v) : 0;
     return `<div class="item"><div class="info">
         <div class="titulo">${rota}</div><div class="sub">${detalhes}</div>
         <div class="sub">${precos && c.aval ? `<span class="badge ${c.aval.cls}">${c.aval.txt}</span> ` : ''}
           ${precos ? `<button class="badge estado ${(ESTADO_UI[v.estado] || ESTADO_UI.Pendente)[0]}" data-id="${v.id}">${(ESTADO_UI[v.estado] || ESTADO_UI.Pendente)[1]}</button>` : ''}
-          ${atraso ? `<span class="badge mau">⚠️ ${atraso} dia${atraso > 1 ? 's' : ''} em atraso</span>` : ''}
+          ${atraso ? `<span class="badge mau">⚠️ ${atraso} dia${atraso > 1 ? 's' : ''} em atraso</span><button type="button" class="badge neutro lembrar" data-lembrar="${esc(v.cliente || '')}">💬 Lembrar o cliente</button>` : ''}
           ${v.guiaId ? '<span class="badge neutro">📄 da guia</span>' : ''}
           ${precos && v.faturaFicheiro ? `<button class="badge neutro abrirFatura" data-id="${v.id}">📄 Fatura${v.fatura ? ' ' + esc(v.fatura) : ''}</button>` : ''}
           ${(v.anexos || []).map((a) => `<button class="badge neutro abrirFicheiro" data-caminho="${esc(a.caminho)}">📎 ${esc(a.tipo)}</button>`).join('')}
@@ -847,6 +976,8 @@ document.addEventListener('click', (e) => {
     guardar(); desenhar(); aviso(v.estado === 'Pago' ? '✓ Marcada como paga' : v.estado === 'Pago 50%' ? '◐ Marcada como paga a 50%' : 'Marcada como por cobrar');
     return;
   }
+  const fe = e.target.closest('.foto-entrega');
+  if (fe) { const inp = $('#inputFotoEntrega'); inp.dataset.viagem = fe.dataset.id; inp.value = ''; inp.click(); return; }
   const rep = e.target.closest('.repetir');
   if (rep) {
     const v = dados.viagens.find((x) => x.id === rep.dataset.id);
@@ -893,6 +1024,26 @@ document.addEventListener('click', (e) => {
   dados[tipo] = dados[tipo].filter((x) => x.id !== id);
   if (FORMS[tipo]?.dataset.editId === id) sairEdicao(FORMS[tipo]);
   guardar(); desenhar(); aviso('Apagado');
+});
+
+// Fotos grandes do iPhone ficam com ~1600 px (mais rápido a enviar e a abrir)
+async function reduzirFoto(fich) {
+  try {
+    if (!/^image\/(jpeg|png|heic|heif|webp)/.test(fich.type) || fich.size < 600e3) return fich;
+    const bmp = await createImageBitmap(fich);
+    const esc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * esc), height: Math.round(bmp.height * esc) });
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
+    return blob && blob.size < fich.size ? new File([blob], fich.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : fich;
+  } catch (e) { return fich; }
+}
+$('#inputFotoEntrega').addEventListener('change', async (e) => {
+  const fich = e.target.files[0], id = e.target.dataset.viagem;
+  e.target.value = '';
+  if (!fich || !id) return;
+  const foto = await reduzirFoto(fich);
+  Nuvem.enviarAnexos(id, [new File([foto], `entrega-${hojeISO()}.${(foto.name.split('.').pop() || 'jpg')}`, { type: foto.type })], 'Comprovativo de entrega');
 });
 
 $('#procurarViagem').addEventListener('input', (e) => { FiltroV.txt = e.target.value; desenharListas(); });
@@ -945,7 +1096,7 @@ function csv(linhas) {
   return '﻿' + linhas.map((l) => l.map((c) => `"${String(dec(c) ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
 }
 
-$('#btnCsvViagens').addEventListener('click', () => {
+function csvViagens() {
   const linhas = [['Data', 'Semana do mês', 'Carrinha', 'Cliente', 'Origem (carga)', 'Destino (descarga)', 'Km carregado', 'Km em vazio',
     'Km total', 'Receita (€)', 'Gasóleo estimado (€)', 'Portagens (€)', 'Alimentação / Estadia (€)', 'Outros (€)', 'Gastos totais (€)',
     'LUCRO / PREJUÍZO (€)', 'Margem (%)', 'Preço por km carregado (€)', 'Preço mínimo (€/km)', 'Avaliação', 'Nº fatura', 'Estado pagamento', 'Notas']];
@@ -955,18 +1106,74 @@ $('#btnCsvViagens').addEventListener('click', () => {
       c.kmTotal, N(v.receita), c.gasoleo, N(v.portagens), N(v.alimentacao), N(v.outros), c.gastos, c.lucro,
       c.margem == null ? '' : c.margem * 100, c.precoKm ?? '', c.minimoKm ?? '', c.aval?.txt || '', v.fatura, v.estado, v.notas]);
   });
-  descarregar(`viagens-${mes || 'tudo'}.csv`, csv(linhas), 'text/csv;charset=utf-8');
-});
+  return csv(linhas);
+}
+$('#btnCsvViagens').addEventListener('click', () => descarregar(`viagens-${mes || 'tudo'}.csv`, csvViagens(), 'text/csv;charset=utf-8'));
 
-$('#btnCsvGastos').addEventListener('click', () => {
+function csvGastos() {
   const linhas = [['Tipo', 'Data', 'Carrinha', 'Categoria', 'Descrição', 'Km', 'Litros', 'Valor (€)']];
   dados.abastecimentos.filter((a) => noPeriodo(a.data)).forEach((a) =>
     linhas.push(['Abastecimento', dataPT(a.data), nomeCarrinha(a.carrinhaId), 'Gasóleo', '', a.km, a.litros, a.valor]));
   dados.despesas.filter((d) => noPeriodo(d.data)).forEach((d) =>
     linhas.push(['Despesa', dataPT(d.data), nomeCarrinha(d.carrinhaId) || 'Geral', d.categoria, d.descricao, '', '', d.valor]));
   dados.custosFixos.forEach((f) => linhas.push(['Custo fixo', '', '', f.periodo, f.nome, '', '', N(f.valor)]));
-  descarregar(`gastos-${mes || 'tudo'}.csv`, csv(linhas), 'text/csv;charset=utf-8');
-});
+  return csv(linhas);
+}
+$('#btnCsvGastos').addEventListener('click', () => descarregar(`gastos-${mes || 'tudo'}.csv`, csvGastos(), 'text/csv;charset=utf-8'));
+
+function carregarScript(src) {
+  return new Promise((ok, falha) => {
+    if (document.querySelector(`script[src="${src}"]`) && window.JSZip) return ok();
+    const s = Object.assign(document.createElement('script'), { src, onload: ok, onerror: () => falha(new Error('sem internet')) });
+    document.head.appendChild(s);
+  });
+}
+let aJuntarZip = false;
+async function zipContabilista() {
+  if (aJuntarZip) return;
+  if (!Nuvem.user) { aviso('Entre na conta para juntar os documentos.'); return; }
+  const btn = $('#btnZipContabilista'), txt = btn.textContent;
+  aJuntarZip = true; btn.disabled = true; btn.textContent = '⏳ A juntar os documentos…';
+  try {
+    await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+    const zip = new window.JSZip(), periodo = mes || 'tudo', usados = new Set(), falharam = [];
+    const limpo = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60);
+    const nomeUnico = (pasta, base, ext) => { let n = `${pasta}/${base}.${ext}`, i = 2; while (usados.has(n)) n = `${pasta}/${base} (${i++}).${ext}`; usados.add(n); return n; };
+    const pedidos = [];
+    dados.viagens.filter((v) => noPeriodo(v.data)).sort((a, b) => a.data.localeCompare(b.data)).forEach((v) => {
+      const rot = limpo(`${v.data} ${v.cliente || ''} ${v.origem || ''}-${v.destino || ''}`);
+      if (v.faturaFicheiro) pedidos.push({ caminho: v.faturaFicheiro, pasta: 'Faturas', base: limpo(`${v.data} ${v.fatura || 'fatura'} ${v.cliente || ''}`) });
+      (v.anexos || []).forEach((a) => pedidos.push({ caminho: a.caminho, pasta: 'Documentos das viagens', base: limpo(`${rot} ${a.tipo || 'documento'}`) }));
+    });
+    let feitos = 0;
+    for (const p of pedidos) {
+      btn.textContent = `⏳ A juntar ${++feitos} de ${pedidos.length}…`;
+      const { data, error } = await Nuvem.cliente.storage.from('faturas').download(p.caminho);
+      if (error || !data) { falharam.push(`${p.pasta}/${p.base}`); continue; }
+      const ext = (p.caminho.split('.').pop() || 'pdf').toLowerCase().slice(0, 5);
+      zip.file(nomeUnico(p.pasta, p.base, ext), data);
+    }
+    zip.file(`Viagens ${periodo}.csv`, csvViagens());
+    zip.file(`Gastos ${periodo}.csv`, csvGastos());
+    const emp = (typeof Equipa !== 'undefined' && Equipa.empresa?.nome) || 'Transportes Freitas';
+    zip.file('LEIA-ME.txt', `${emp} - documentos de ${mes ? nomeMes(mes) : 'todo o periodo'}\r\n\r\n`
+      + `Faturas: PDF das faturas emitidas.\r\nDocumentos das viagens: CMR, contratos, guias e comprovativos de entrega.\r\n`
+      + `Viagens / Gastos (.csv): abrem no Excel.\r\n` + (falharam.length ? `\r\nNao foi possivel juntar:\r\n${falharam.join('\r\n')}\r\n` : ''));
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    const nome = `contabilista-${periodo}.zip`;
+    const ficheiro = new File([blob], nome, { type: 'application/zip' });
+    let partilhado = false;
+    if (navigator.canShare?.({ files: [ficheiro] })) {
+      try { await navigator.share({ files: [ficheiro], title: `Documentos ${mes ? nomeMes(mes) : ''}`.trim() }); partilhado = true; }
+      catch (e) { partilhado = e?.name === 'AbortError'; }
+    }
+    if (!partilhado) descarregar(nome, blob, 'application/zip');
+    aviso(`📦 ${pedidos.length - falharam.length} documento${pedidos.length - falharam.length === 1 ? '' : 's'} + Excel no ZIP${falharam.length ? ` (${falharam.length} não se conseguiram juntar)` : ''}`);
+  } catch (e) {
+    aviso('❌ Não foi possível criar o ZIP: ' + (e.message || e));
+  } finally { aJuntarZip = false; btn.disabled = false; btn.textContent = txt; }
+}
+$('#btnZipContabilista').addEventListener('click', zipContabilista);
 
 $('#btnApagarTudo').addEventListener('click', () => {
   if (!confirm('Apagar TODOS os dados (viagens, abastecimentos, despesas, carrinhas)? Guarde uma cópia antes!')) return;

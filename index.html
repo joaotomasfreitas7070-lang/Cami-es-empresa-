@@ -137,6 +137,8 @@
         <div class="cartao"><small>€ / km carregado</small><strong id="totPrecoKm">—</strong></div>
       </div>
 
+      <div id="metaMes" class="meta-mes" hidden></div>
+
       <div class="pf-resultado">
       <h2>Resultado <span id="tituloPeriodo"></span></h2>
       <div id="resultado" class="resultado"></div>
@@ -154,12 +156,29 @@
 
       <div class="botoes espaco pf-botoes">
         <button type="button" id="btnRelatorio">📄 Relatório do mês (PDF) para o contabilista</button>
+        <button type="button" id="btnZipContabilista">📦 Documentos do mês (ZIP) para o contabilista</button>
       </div>
+      <p class="ajuda pf-ajuda-zip">O ZIP junta as faturas, os CMR, as guias e as fotos das viagens do mês, mais as folhas de Excel. No iPhone pode enviá-lo logo por email ou WhatsApp.</p>
 
       <div class="pf-meses">
       <h2>Todos os meses</h2>
       <p class="ajuda">Toque num mês para o abrir.</p>
       <div class="tabela-wrap"><table class="tabela clicavel" id="tabelaMeses"></table></div>
+      </div>
+
+      <div class="pf-grafico">
+      <h2>📈 Mês a mês</h2>
+      <div class="legenda-grafico"><span><i class="cor-receita"></i>Receita</span><span><i class="cor-gastos"></i>Gastos</span><span>Lucro por baixo</span></div>
+      <div id="graficoMeses" class="grafico-meses"></div>
+      </div>
+
+      <div class="pf-ranking">
+      <h2>🏆 O que dá mais dinheiro <span id="tituloRanking"></span></h2>
+      <div class="ranking-duplo">
+        <div><h3>Clientes</h3><div class="tabela-wrap"><table class="tabela" id="rankingClientes"></table></div></div>
+        <div><h3>Rotas</h3><div class="tabela-wrap"><table class="tabela" id="rankingRotas"></table></div></div>
+      </div>
+      <p class="ajuda">Lucro das viagens (receita menos gasóleo, portagens, comida e outros), antes dos custos fixos.</p>
       </div>
 
       <div class="pf-dinheiro">
@@ -252,6 +271,7 @@
       </div>
       <p class="resumo-filtro" id="resumoViagens" hidden></p>
       <div id="listaViagens" class="lista"></div>
+      <input type="file" id="inputFotoEntrega" accept="image/*" capture="environment" hidden>
       </div>
 
       <div class="sub-painel" data-sub-painel="clientes">
