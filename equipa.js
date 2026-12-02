@@ -964,7 +964,8 @@ const Equipa = {
         const total = dividas.reduce((s, d) => s + d.total, 0), atraso = dividas.reduce((s, d) => s + d.emAtraso, 0);
         blocos.push(bloco('💶 Quem me deve', linha('<b>Total por cobrar</b>', euro(total), atraso ? `<span class="negativo">${euro(atraso)} fora do prazo</span>` : 'tudo dentro do prazo')
           + dividas.slice(0, 5).map((d) => linha(`${d.atraso ? '🔴' : '🟡'} ${esc(d.nome)}`, euro(d.total),
-            `${d.n} viage${d.n > 1 ? 'ns' : 'm'}${d.atraso ? ` · ${d.atraso} dias de atraso` : ' · dentro do prazo'}`)).join(''),
+            `${d.n} viage${d.n > 1 ? 'ns' : 'm'}${d.atraso ? ` · ${d.atraso} dias de atraso` : ' · dentro do prazo'}`)
+            + (d.nome !== 'Sem cliente' ? botoesLembrar(d.nome) : '')).join(''),
           '<button type="button" class="mini" data-ir="viagens" data-foco="listaViagens" data-filtro-v="cobrar">Ver ›</button>'));
       }
     }
