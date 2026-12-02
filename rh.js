@@ -1034,12 +1034,18 @@ $('#formParamSal').addEventListener('change', (e) => {
 $('#procurarCliente').addEventListener('input', (e) => { Clientes.procura = e.target.value; Clientes.desenhar(); });
 // Escolher um cliente com preço habitual preenche o preço por km da viagem.
 $('#formViagens').elements.cliente.addEventListener('change', (e) => {
-  const c = Clientes.fichaPorNome(e.target.value), form = $('#formViagens');
-  if (c?.precoHabitual && !form.elements.precoKm.value && form.querySelector('[name=tipoPreco][value=km]').checked) {
-    form.elements.precoKm.value = c.precoHabitual;
-    form.dispatchEvent(new Event('input', { bubbles: true }));
-    aviso(`💡 Preço habitual de ${c.nome}: ${euro(c.precoHabitual)}/km`);
-  }
+  const form = $('#formViagens');
+  if (!pode('precos') || form.dataset.editId || form.elements.precoKm.value || !form.querySelector('[name=tipoPreco][value=km]').checked) return;
+  const c = Clientes.fichaPorNome(e.target.value);
+  const nome = Clientes.chave(e.target.value);
+  // 1) preço habitual da ficha do cliente; 2) senão, o €/km da última viagem com este cliente
+  const ultima = !c?.precoHabitual && nome ? dados.viagens.filter((v) => Clientes.chave(v.cliente || '') === nome && v.tipoPreco === 'km' && N(v.precoKm) > 0)
+    .sort(porDataDesc)[0] : null;
+  const preco = c?.precoHabitual || ultima?.precoKm;
+  if (!preco) return;
+  form.elements.precoKm.value = preco;
+  form.dispatchEvent(new Event('input', { bubbles: true }));
+  aviso(c?.precoHabitual ? `💡 Preço habitual de ${c.nome}: ${euro(preco)}/km` : `💡 Última viagem com ${e.target.value.trim()} (${dataPT(ultima.data)}): ${euro(preco)}/km`);
 });
 
 document.addEventListener('click', (e) => {

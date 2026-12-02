@@ -503,7 +503,14 @@ const Equipa = {
             ? `<span class="badge ok">✓ Guia pronta${g.numero ? ' nº ' + esc(g.numero) : ''}</span><button class="badge neutro abrirFicheiro" data-caminho="${esc(g.ficheiro || '')}">📄 Abrir guia</button>`
             : `<span class="badge medio">⏳ À espera da guia</span>${g.data <= hoje ? '<span class="badge mau">⛔ Não sair sem a guia</span>' : ''}`}
             ${!this.meu(g) ? `<small>pedida por ${esc(this.nomeDe(g._por))}</small>` : ''}</div>
-          ${gere ? `<div class="botoes mini-botoes"><button class="mini ${pronta ? '' : 'ok'}" data-guia-pdf="${g.id}">📎 ${pronta ? 'Trocar o PDF' : 'Anexar a guia (PDF)'}</button></div>` : ''}
+          ${(() => {
+            const bts = [];
+            const viagem = dados.viagens.find((v) => v.guiaId === g.id);
+            if (viagem) bts.push('<span class="badge ok">🚚 Viagem registada</span>');
+            else if (pronta && (this.pode('viagens_registar') || this.pode('viagens_editar_todas'))) bts.push(`<button class="mini ok" data-guia-viagem="${g.id}">🚚 Criar viagem</button>`);
+            if (gere) bts.push(`<button class="mini ${pronta ? '' : 'ok'}" data-guia-pdf="${g.id}">📎 ${pronta ? 'Trocar o PDF' : 'Anexar a guia (PDF)'}</button>`);
+            return bts.length ? `<div class="botoes mini-botoes">${bts.join('')}</div>` : '';
+          })()}
         </div>
         <div class="direita">${this.podeEditar('guias', g) ? btnEditar('guias', g.id) + btnApagar('guias', g.id) : ''}</div></div>`;
     }).join('') : vazioMsg(this.filtroGuias === 'todas' ? 'Ainda não há guias.' : '👍 Nenhuma guia por fazer.');
@@ -950,6 +957,18 @@ const Equipa = {
       }
     }
 
+    // ---- Cobranças: quem me deve ----
+    if (this.pode('precos')) {
+      const dividas = dividasPorCliente();
+      if (dividas.length) {
+        const total = dividas.reduce((s, d) => s + d.total, 0), atraso = dividas.reduce((s, d) => s + d.emAtraso, 0);
+        blocos.push(bloco('💶 Quem me deve', linha('<b>Total por cobrar</b>', euro(total), atraso ? `<span class="negativo">${euro(atraso)} fora do prazo</span>` : 'tudo dentro do prazo')
+          + dividas.slice(0, 5).map((d) => linha(`${d.atraso ? '🔴' : '🟡'} ${esc(d.nome)}`, euro(d.total),
+            `${d.n} viage${d.n > 1 ? 'ns' : 'm'}${d.atraso ? ` · ${d.atraso} dias de atraso` : ' · dentro do prazo'}`)).join(''),
+          '<button type="button" class="mini" data-ir="viagens" data-foco="listaViagens" data-filtro-v="cobrar">Ver ›</button>'));
+      }
+    }
+
     // ---- A minha carrinha (quem conduz) ----
     if (fazViagens && !fin) {
       const turnoHoje = meusTurnos.find((t) => t.data === hoje) || meusTurnos[0];
@@ -1285,6 +1304,14 @@ document.addEventListener('click', (e) => {
       if (el.tagName === 'DETAILS') el.open = true;
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 80);
+  } else if (d.guiaViagem) {
+    const g = dados.guias.find((x) => x.id === d.guiaViagem);
+    if (!g) return;
+    preencherViagem({ data: g.data, carrinhaId: g.carrinhaId, cliente: g.cliente, origem: g.origem, destino: g.destino,
+      notas: [g.numero ? 'Guia nº ' + g.numero : 'Guia', g.carga, g.quantidade].filter(Boolean).join(' · ') },
+    { guia: g, msg: `📄 Dados da guia${g.numero ? ' nº ' + esc(g.numero) : ''} (${esc(g.carga)}). Falta pôr os km${pode('precos') ? ' e o preço' : ''}. O PDF da guia fica junto à viagem.` });
+    $('#formViagens').elements.cliente.dispatchEvent(new Event('change'));
+    aviso('🚚 Dados da guia preenchidos — falta pôr os km');
   } else if (d.guiaPdf) {
     const inp = $('#inputGuiaPdf'); inp.dataset.id = d.guiaPdf; inp.click();
   } else if (d.oc) Equipa.mudarOcorrencia(d.oc, d.estado);
