@@ -178,6 +178,7 @@
       <div class="sub-painel" data-sub-painel="viagens">
       <form id="formViagens" class="formulario">
         <h2 class="tituloForm" data-novo="Nova viagem">Nova viagem</h2>
+        <p class="ajuda dica-guia" id="viagemDaGuia" hidden></p>
         <div class="grid2">
           <label>Data<input type="date" name="data" required></label>
           <label>Carrinha<select name="carrinhaId" class="selCarrinha semCarrinha"></select></label>
@@ -238,6 +239,18 @@
       <datalist id="sugClientes"></datalist>
       <datalist id="sugLocais"></datalist>
       <h2>Viagens</h2>
+      <div class="filtros-viagens">
+        <input type="search" id="procurarViagem" placeholder="🔍 Procurar cliente, local, nº fatura…" aria-label="Procurar viagem">
+        <div class="linha-filtros">
+          <div class="filtros" id="filtroViagens">
+            <button type="button" class="chip ativo" data-f="todas">Todas</button>
+            <button type="button" class="chip" data-f="cobrar" data-perm="precos">⏳ Por cobrar</button>
+            <button type="button" class="chip" data-f="pagas" data-perm="precos">✓ Pagas</button>
+          </div>
+          <select id="filtroCarrinhaViagens" aria-label="Carrinha"><option value="">Todas as carrinhas</option></select>
+        </div>
+      </div>
+      <p class="resumo-filtro" id="resumoViagens" hidden></p>
       <div id="listaViagens" class="lista"></div>
       </div>
 

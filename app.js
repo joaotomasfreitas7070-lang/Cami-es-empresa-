@@ -154,6 +154,31 @@ function porCobrarViagem(v) {
   if (v.estado === 'Pago') return 0;
   return v.estado === 'Pago 50%' ? N(v.receita) / 2 : N(v.receita);
 }
+// Dias de atraso no pagamento (depois do prazo do cliente; 30 dias se não tiver ficha)
+function diasAtraso(v) {
+  if (!v?.data || porCobrarViagem(v) <= 0) return 0;
+  const ficha = typeof Clientes !== 'undefined' ? Clientes.fichaPorNome(v.cliente || '') : null;
+  const prazo = ficha?.prazo != null && ficha.prazo !== '' ? N(ficha.prazo) : 30;
+  const dias = Math.round((new Date(hojeISO() + 'T00:00:00') - new Date(v.data + 'T00:00:00')) / 864e5) - prazo;
+  return dias > 0 ? dias : 0;
+}
+// Quem deve dinheiro: por cliente, com o total e o maior atraso
+function dividasPorCliente() {
+  const m = new Map();
+  dados.viagens.forEach((v) => {
+    const valor = porCobrarViagem(v);
+    if (valor <= 0) return;
+    const nome = (v.cliente || '').trim() || 'Sem cliente';
+    const k = nome.toLowerCase();
+    const r = m.get(k) || { nome, total: 0, atraso: 0, emAtraso: 0, n: 0 };
+    r.total += valor; r.n++;
+    const a = diasAtraso(v);
+    if (a > 0) { r.emAtraso += valor; r.atraso = Math.max(r.atraso, a); }
+    m.set(k, r);
+  });
+  return [...m.values()].sort((a, b) => b.emAtraso - a.emAtraso || b.total - a.total);
+}
+const FiltroV = { txt: '', estado: 'todas', carrinha: '' };
 
 function calcViagem(v) {
   const kmTotal = N(v.kmCarregado) + N(v.kmVazio);
@@ -295,11 +320,20 @@ function desenharAvisos() {
     dados.carrinhas.forEach((c) => estadoDocs(c).filter((d) => d.alerta)
       .forEach((d) => avisos.push({ ...d, matricula: c.matricula })));
   }
+  if (pode('precos')) {
+    const atrasados = dados.viagens.filter((v) => diasAtraso(v) > 0);
+    if (atrasados.length) {
+      const total = atrasados.reduce((s, v) => s + porCobrarViagem(v), 0);
+      const quem = dividasPorCliente().filter((d) => d.emAtraso > 0);
+      avisos.push({ cls: 'mau', icone: '💶', txt: `${euro(total)} em atraso: ${atrasados.length} viage${atrasados.length > 1 ? 'ns' : 'm'} por cobrar fora do prazo`,
+        sub: quem.slice(0, 3).map((d) => `${d.nome} ${euro(d.emAtraso)}`).join(' · ') + ' · toque para ver', ir: 'viagens', foco: 'listaViagens', filtroV: 'cobrar' });
+    }
+  }
   if (typeof Equipa !== 'undefined') avisos.push(...Equipa.avisos());
   const peso = { mau: 0, medio: 1, ok: 2 };
   avisos.sort((a, b) => (peso[a.cls] ?? 1) - (peso[b.cls] ?? 1));
   $('#blocoAvisos').hidden = !avisos.length;
-  $('#listaAvisos').innerHTML = avisos.map((a) => `<div class="aviso-item ${a.cls}"${a.ir ? ` data-ir="${a.ir}" data-foco="${a.foco || ''}" role="button"` : ''}>${a.icone || (a.cls === 'mau' ? '⛔' : '⚠️')}
+  $('#listaAvisos').innerHTML = avisos.map((a) => `<div class="aviso-item ${a.cls}"${a.ir ? ` data-ir="${a.ir}" data-foco="${a.foco || ''}"${a.filtroV ? ` data-filtro-v="${a.filtroV}"` : ''} role="button"` : ''}>${a.icone || (a.cls === 'mau' ? '⛔' : '⚠️')}
     <div><b>${esc(a.txt)}</b><small>${esc(a.sub ?? a.matricula)}</small></div></div>`).join('');
 }
 
@@ -431,7 +465,31 @@ const vazioMsg = (m) => `<div class="vazio">${m}</div>`;
 function desenharListas() {
   // Viagens
   const precos = pode('precos');
-  const vs = dados.viagens.filter((v) => noPeriodo(v.data)).sort(porDataDesc);
+  if (!precos && FiltroV.estado !== 'todas') FiltroV.estado = 'todas';
+  const selCar = $('#filtroCarrinhaViagens');
+  selCar.innerHTML = '<option value="">Todas as carrinhas</option>' + dados.carrinhas.map((c) => `<option value="${c.id}">${esc(c.matricula)}</option>`).join('');
+  selCar.value = dados.carrinhas.some((c) => c.id === FiltroV.carrinha) ? FiltroV.carrinha : '';
+  selCar.hidden = dados.carrinhas.length < 2;
+  $$('#filtroViagens .chip').forEach((c) => c.classList.toggle('ativo', c.dataset.f === FiltroV.estado));
+  const procura = FiltroV.txt.trim().toLowerCase();
+  // "Por cobrar" mostra todos os meses (o dinheiro em falta não fica só no mês escolhido)
+  const vs = dados.viagens.filter((v) => (FiltroV.estado === 'cobrar' || noPeriodo(v.data))
+    && (FiltroV.estado !== 'cobrar' || porCobrarViagem(v) > 0)
+    && (FiltroV.estado !== 'pagas' || v.estado === 'Pago')
+    && (!FiltroV.carrinha || v.carrinhaId === FiltroV.carrinha)
+    && (!procura || [v.cliente, v.origem, v.destino, v.fatura, v.notas, nomeCarrinha(v.carrinhaId)].some((x) => String(x || '').toLowerCase().includes(procura))))
+    .sort(FiltroV.estado === 'cobrar' ? (a, b) => diasAtraso(b) - diasAtraso(a) || porDataDesc(a, b) : porDataDesc);
+  const filtrado = procura || FiltroV.estado !== 'todas' || FiltroV.carrinha;
+  const resumo = $('#resumoViagens');
+  resumo.hidden = !filtrado;
+  if (filtrado) {
+    const totCobrar = vs.reduce((s, v) => s + porCobrarViagem(v), 0), emAtraso = vs.filter((v) => diasAtraso(v) > 0);
+    resumo.innerHTML = `${vs.length} viage${vs.length === 1 ? 'm' : 'ns'}${FiltroV.estado === 'cobrar' ? ' (todos os meses)' : ''}`
+      + (precos && totCobrar ? ` · por cobrar <b>${euro(totCobrar)}</b>` : '')
+      + (precos && emAtraso.length ? ` · <span class="negativo">${emAtraso.length} em atraso (${euro(emAtraso.reduce((s, v) => s + porCobrarViagem(v), 0))})</span>` : '')
+      + ' · <button type="button" class="link-limpar" id="limparFiltroViagens">✕ limpar</button>';
+  }
+  const podeRegistar = pode('viagens_registar') || pode('viagens_editar_todas');
   $('#listaViagens').innerHTML = vs.length ? vs.map((v) => {
     const c = calcViagem(v);
     const rota = v.origem || v.destino ? `${esc(v.origem || '?')} → ${esc(v.destino || '?')}` : esc(v.cliente || 'Viagem');
@@ -440,11 +498,15 @@ function desenharListas() {
       precos && c.precoKm != null ? `${euro(c.precoKm)}/km` : '', precos && v.fatura ? 'Fat. ' + esc(v.fatura) : '',
       dados.carrinhas.length > 1 && v.carrinhaId ? esc(nomeCarrinha(v.carrinhaId)) : '',
       typeof Equipa !== 'undefined' ? Equipa.autor(v) : ''].filter(Boolean).join(' · ');
-    const botoes = podeEditar('viagens', v) ? btnEditar('viagens', v.id) + btnApagar('viagens', v.id) : '';
+    const botoes = (podeRegistar ? `<button class="icone repetir" data-id="${v.id}" aria-label="Repetir esta viagem" title="Repetir esta viagem (hoje)">↻</button>` : '')
+      + (podeEditar('viagens', v) ? btnEditar('viagens', v.id) + btnApagar('viagens', v.id) : '');
+    const atraso = precos ? diasAtraso(v) : 0;
     return `<div class="item"><div class="info">
         <div class="titulo">${rota}</div><div class="sub">${detalhes}</div>
         <div class="sub">${precos && c.aval ? `<span class="badge ${c.aval.cls}">${c.aval.txt}</span> ` : ''}
           ${precos ? `<button class="badge estado ${(ESTADO_UI[v.estado] || ESTADO_UI.Pendente)[0]}" data-id="${v.id}">${(ESTADO_UI[v.estado] || ESTADO_UI.Pendente)[1]}</button>` : ''}
+          ${atraso ? `<span class="badge mau">⚠️ ${atraso} dia${atraso > 1 ? 's' : ''} em atraso</span>` : ''}
+          ${v.guiaId ? '<span class="badge neutro">📄 da guia</span>' : ''}
           ${precos && v.faturaFicheiro ? `<button class="badge neutro abrirFatura" data-id="${v.id}">📄 Fatura${v.fatura ? ' ' + esc(v.fatura) : ''}</button>` : ''}
           ${(v.anexos || []).map((a) => `<button class="badge neutro abrirFicheiro" data-caminho="${esc(a.caminho)}">📎 ${esc(a.tipo)}</button>`).join('')}
           ${v.notas ? ' ' + esc(v.notas) : ''}</div>
@@ -452,7 +514,7 @@ function desenharListas() {
       <div class="direita">${precos ? `<span class="valor">${euro(v.receita)}</span>
         <small class="${cls(c.lucro)}">lucro ${euro(c.lucro)}</small>` : `<span class="valor">${num(c.kmTotal)} km</span>`}
         <div>${botoes}</div></div></div>`;
-  }).join('') : vazioMsg('Sem viagens neste período.');
+  }).join('') : vazioMsg(filtrado ? 'Nenhuma viagem com estes filtros.' : 'Sem viagens neste período.');
 
   // Abastecimentos
   const ab = abastecimentosComDistancia().filter((a) => noPeriodo(a.data)).sort(porDataDesc);
@@ -543,7 +605,10 @@ const FORMS = {};
 
 function sairEdicao(form) {
   delete form.dataset.editId;
-  if (form.id === 'formViagens') { $('#faturaInfo').textContent = 'Fica guardada na internet. Depois basta tocar em "📄 Fatura" na viagem para a abrir.'; $('#anexosViagem').innerHTML = ''; }
+  if (form.id === 'formViagens') {
+    $('#faturaInfo').textContent = 'Fica guardada na internet. Depois basta tocar em "📄 Fatura" na viagem para a abrir.';
+    $('#anexosViagem').innerHTML = ''; delete form.dataset.guiaId; $('#viagemDaGuia').hidden = true;
+  }
   form.reset();
   if (form.elements.data) form.elements.data.value = hojeISO();
   const t = form.querySelector('.tituloForm');
@@ -607,6 +672,29 @@ function editar(tipo, id) {
   form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+function preencherViagem(campos, { guia = null, msg = '' } = {}) {
+  const form = $('#formViagens');
+  sairEdicao(form);
+  $('#abas button[data-aba="viagens"]').click();
+  mostrarSub($('[data-subnav="viagens"]'), 'viagens');
+  const tp = campos.tipoPreco || (campos.precoKm != null ? 'km' : 'fechado');
+  if (pode('precos')) form.querySelector(`[name=tipoPreco][value=${tp}]`).checked = true;
+  const valores = { ...campos, data: campos.data || hojeISO() };
+  ['data', 'carrinhaId', 'cliente', 'origem', 'destino', 'kmCarregado', 'kmVazio', 'portagens', 'alimentacao', 'outros', 'notas', 'precoKm', 'receita'].forEach((k) => {
+    const el = form.elements[k];
+    if (!el || valores[k] == null || valores[k] === '' || (k !== 'data' && valores[k] === 0)) return;
+    if (k === 'carrinhaId' && ![...el.options].some((o) => o.value === valores[k])) return;
+    el.value = valores[k];
+  });
+  form.dispatchEvent(new Event('change', { bubbles: true }));
+  form.dispatchEvent(new Event('input', { bubbles: true }));
+  if (guia) form.dataset.guiaId = guia.id;
+  const info = $('#viagemDaGuia');
+  info.hidden = !msg; info.innerHTML = msg;
+  atualizarPreview();
+  setTimeout(() => form.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+
 function anexosDoForm(id) {
   const fs = [...($('#formViagens').elements.anexoFiles.files || [])];
   if (!fs.length) return true;
@@ -620,15 +708,23 @@ function desenharAnexosForm(v) {
     <button type="button" class="tirar" data-anexo-tirar="${i}" aria-label="Tirar">✕</button></span>`).join('');
 }
 
+function guiaDoForm() {
+  const id = $('#formViagens').dataset.guiaId;
+  return id ? (dados.guias || []).find((g) => g.id === id) || null : null;
+}
+// O PDF da guia fica também nos documentos da viagem (partilhado: não se apaga com a viagem)
+const anexosDaGuia = (g) => (g?.ficheiro ? [{ caminho: g.ficheiro, nome: g.ficheiroNome || 'guia.pdf', tipo: 'Guia', em: hojeISO(), partilhado: true }] : []);
+
 ligarFormulario('#formViagens', 'viagens', (f, editId) => {
   const antigaV = editId ? dados.viagens.find((x) => x.id === editId) : null;
+  const daGuia = !editId ? guiaDoForm() : null;
   if (!pode('precos')) {
     const idV = editId || novoId();
     if (!anexosDoForm(idV)) return null;
     // Quem não vê preços (ex: condutor) regista só a viagem; os valores ficam para a contabilidade/logística.
     const base = antigaV || { tipoPreco: 'km', receita: 0, precoKm: null, estado: 'Pendente', fatura: '', faturaFicheiro: null, faturaNome: null };
     return {
-      id: idV, anexos: antigaV?.anexos || [], tipoPreco: base.tipoPreco, data: f.data, carrinhaId: f.carrinhaId || '', cliente: f.cliente.trim(), origem: f.origem.trim(),
+      id: idV, anexos: antigaV?.anexos || anexosDaGuia(daGuia), guiaId: antigaV?.guiaId || daGuia?.id || null, tipoPreco: base.tipoPreco, data: f.data, carrinhaId: f.carrinhaId || '', cliente: f.cliente.trim(), origem: f.origem.trim(),
       destino: f.destino.trim(), kmCarregado: N(f.kmCarregado), kmVazio: N(f.kmVazio), receita: N(base.receita), precoKm: base.precoKm ?? null,
       portagens: N(f.portagens), alimentacao: N(f.alimentacao), outros: N(f.outros), fatura: base.fatura || '', estado: base.estado || 'Pendente',
       notas: f.notas.trim(), faturaFicheiro: base.faturaFicheiro || null, faturaNome: base.faturaNome || null,
@@ -648,7 +744,7 @@ ligarFormulario('#formViagens', 'viagens', (f, editId) => {
   }
   if (!anexosDoForm(id)) return null;
   return {
-  id, anexos: antiga?.anexos || [], tipoPreco: f.tipoPreco, data: f.data, carrinhaId: f.carrinhaId || '', cliente: f.cliente.trim(), origem: f.origem.trim(), destino: f.destino.trim(),
+  id, anexos: antiga?.anexos || anexosDaGuia(daGuia), guiaId: antiga?.guiaId || daGuia?.id || null, tipoPreco: f.tipoPreco, data: f.data, carrinhaId: f.carrinhaId || '', cliente: f.cliente.trim(), origem: f.origem.trim(), destino: f.destino.trim(),
   kmCarregado: N(f.kmCarregado), kmVazio: N(f.kmVazio), receita, precoKm: f.tipoPreco === 'km' ? N(f.precoKm) : null,
   portagens: N(f.portagens), alimentacao: N(f.alimentacao), outros: N(f.outros),
   fatura: f.fatura.trim(), estado: f.estado, notas: f.notas.trim(),
@@ -751,13 +847,26 @@ document.addEventListener('click', (e) => {
     guardar(); desenhar(); aviso(v.estado === 'Pago' ? '✓ Marcada como paga' : v.estado === 'Pago 50%' ? '◐ Marcada como paga a 50%' : 'Marcada como por cobrar');
     return;
   }
+  const rep = e.target.closest('.repetir');
+  if (rep) {
+    const v = dados.viagens.find((x) => x.id === rep.dataset.id);
+    if (!v) return;
+    preencherViagem({ carrinhaId: v.carrinhaId, cliente: v.cliente, origem: v.origem, destino: v.destino, kmCarregado: v.kmCarregado, kmVazio: v.kmVazio,
+      portagens: v.portagens, alimentacao: v.alimentacao, outros: v.outros, tipoPreco: v.tipoPreco, precoKm: v.precoKm, receita: v.tipoPreco === 'fechado' ? v.receita : null },
+    { msg: `↻ Cópia da viagem de ${dataPT(v.data)} (${esc(v.origem || '?')} → ${esc(v.destino || '?')}). Confirme os km e a data e guarde.` });
+    aviso('↻ Viagem copiada para hoje — confirme e guarde');
+    return;
+  }
+  if (e.target.id === 'limparFiltroViagens') {
+    Object.assign(FiltroV, { txt: '', estado: 'todas', carrinha: '' }); $('#procurarViagem').value = ''; desenharListas(); return;
+  }
   const tirar = e.target.closest('[data-anexo-tirar]');
   if (tirar) {
     const v = dados.viagens.find((x) => x.id === $('#formViagens').dataset.editId);
     const a = v?.anexos?.[Number(tirar.dataset.anexoTirar)];
     if (!a || !confirm(`Tirar "${a.tipo}: ${a.nome}" desta viagem?`)) return;
     v.anexos = v.anexos.filter((x) => x !== a);
-    Nuvem.apagarFatura(a.caminho);
+    if (!a.partilhado) Nuvem.apagarFatura(a.caminho);
     guardar(); desenhar(); desenharAnexosForm(v); aviso('Documento retirado');
     return;
   }
@@ -778,13 +887,29 @@ document.addEventListener('click', (e) => {
   if (tipo === 'viagens') {
     const v = dados.viagens.find((x) => x.id === id);
     if (v?.faturaFicheiro) Nuvem.apagarFatura(v.faturaFicheiro);
-    (v?.anexos || []).forEach((a) => Nuvem.apagarFatura(a.caminho));
+    (v?.anexos || []).filter((a) => !a.partilhado).forEach((a) => Nuvem.apagarFatura(a.caminho));
   }
   if (tipo === 'guias') { const g = dados.guias.find((x) => x.id === id); if (g?.ficheiro) Nuvem.apagarFatura(g.ficheiro); }
   dados[tipo] = dados[tipo].filter((x) => x.id !== id);
   if (FORMS[tipo]?.dataset.editId === id) sairEdicao(FORMS[tipo]);
   guardar(); desenhar(); aviso('Apagado');
 });
+
+$('#procurarViagem').addEventListener('input', (e) => { FiltroV.txt = e.target.value; desenharListas(); });
+$('#filtroCarrinhaViagens').addEventListener('change', (e) => { FiltroV.carrinha = e.target.value; desenharListas(); });
+$('#filtroViagens').addEventListener('click', (e) => {
+  const c = e.target.closest('.chip');
+  if (c) { FiltroV.estado = c.dataset.f; desenharListas(); }
+});
+// Avisos / botões que abrem as viagens já filtradas (ex: "Por cobrar")
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-filtro-v]');
+  if (!t) return;
+  Object.assign(FiltroV, { estado: t.dataset.filtroV, txt: '', carrinha: '' });
+  $('#procurarViagem').value = '';
+  mostrarSub($('[data-subnav="viagens"]'), 'viagens');
+  setTimeout(desenharListas, 0);
+}, true);
 
 /* ================= Cópias e exportação ================= */
 function descarregar(nome, conteudo, tipo) {
