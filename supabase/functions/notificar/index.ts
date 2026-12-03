@@ -136,6 +136,15 @@ async function registo(ev: any) {
       }
       return 0;
     }
+    case 'mensagens':
+      // mensagem do RH para várias pessoas (só quando é enviada)
+      if (ev.op === 'INSERT') {
+        const texto = String(d.texto || '').replace(/\s+/g, ' ').trim();
+        return enviar(semAutor(Array.isArray(d.para) ? d.para : []), {
+          titulo: `${d.urgente ? '🔴' : '📢'} ${d.assunto || 'Mensagem de ' + eq.nome(autor)}`,
+          corpo: texto.length > 180 ? texto.slice(0, 177) + '…' : texto, urgente: !!d.urgente, tag: 'msg-' + ev.id });
+      }
+      return 0;
     case 'escalas':
       // vários turnos marcados de uma vez → uma só notificação
       if (ev.op === 'INSERT' && d.userId && d.userId !== autor && await umaVez(`esc:${d.userId}:${new Date().toISOString().slice(0, 16)}`)) {

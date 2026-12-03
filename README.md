@@ -94,5 +94,11 @@ Correr `supabase/equipa-5.sql` no Supabase (uma vez) e voltar a publicar a funç
 - Permissões novas: `guias_pedir` (condutor, logística), `guias_fazer` (RH) e `guias_ver_todas` (logística).
 - **Viagens → 📎 Outros documentos**: CMR, contrato de transporte, comprovativo de entrega… Pode juntar vários ficheiros a cada viagem; quem vê a viagem vê os documentos.
 
+## 📢 Nº interno e mensagens à equipa (atualização 6)
+1. No Supabase → **SQL Editor** → cole `supabase/equipa-6.sql` → **Run** (uma vez). As pessoas que já existem ficam numeradas pela ordem de entrada (o patrão é o Nº 001).
+2. No Supabase → **Edge Functions** → `smart-handler` (notificar) → cole o novo `supabase/functions/notificar/index.ts` → **Deploy** (para as mensagens chegarem como notificação).
+- Cada pessoa nova recebe o nº seguinte sozinha. O RH pode mudar o nº ao editar a pessoa (não deixa repetir).
+- **Equipa → 📢 Mensagens**: o RH escolhe Todos, Condutores, outro grupo, ou procura pelo nome ou pelo nº (ex: `3, 5, 10-12` + Enter) e envia na app (notificação), por email/Gmail (cópia oculta), por SMS ou WhatsApp um a um.
+
 ## 🏠 Casas das Obras (site à parte)
 Fotos semanais das casas das obras, com regras e avisos aos encarregados: ver [`obras/README.md`](obras/README.md).

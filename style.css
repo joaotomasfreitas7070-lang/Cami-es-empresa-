@@ -570,3 +570,31 @@ details.docs-conducao summary { cursor: pointer; font-weight: 700; padding: 8px 
 @media (min-width: 1100px) {
   .painel-fin > .meta-mes, .painel-fin > .pf-grafico, .painel-fin > .pf-ranking, .painel-fin > .pf-ajuda-zip { grid-column: 1 / -1; }
 }
+
+/* Nº interno e mensagens */
+textarea { display: block; width: 100%; margin-top: 5px; font: inherit; font-weight: 500; color: var(--texto); padding: 11px 12px;
+  border: 1px solid var(--borda); border-radius: 10px; background: var(--cartao-2); resize: vertical; min-height: 110px; }
+textarea:focus { outline: 2px solid var(--marca); outline-offset: 1px; border-color: transparent; }
+.badge.num-interno { font-variant-numeric: tabular-nums; background: var(--cartao-2); border: 1px solid var(--borda); color: var(--texto); }
+.rotulo { margin: 12px 0 6px; font-size: .85rem; font-weight: 600; color: var(--suave); }
+.grupos-destino { margin: 0 0 8px; }
+.lista-destinos { max-height: 300px; overflow-y: auto; border: 1px solid var(--borda); border-radius: 10px; margin-top: 8px; background: var(--cartao-2); }
+.formulario label.destino { display: flex; align-items: center; gap: 10px; margin: 0; padding: 9px 12px; border-top: 1px solid var(--borda); color: var(--texto); font-weight: 500; cursor: pointer; }
+.formulario label.destino:first-child { border-top: 0; }
+.formulario label.destino.on { background: color-mix(in srgb, var(--verde) 10%, transparent); }
+.destino input, .linha-check input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--marca); -webkit-appearance: auto; appearance: auto; }
+.destino .num { font-variant-numeric: tabular-nums; font-weight: 800; min-width: 52px; color: var(--suave); }
+.destino .nome { flex: 1; min-width: 0; }
+.destino .nome small { display: block; color: var(--suave); font-size: .78rem; font-weight: 500; }
+.lista-destinos .vazio { padding: 12px; }
+.formulario label.linha-check { display: flex; align-items: center; gap: 10px; color: var(--texto); font-weight: 500; }
+.resumo-destinos b { color: var(--texto); }
+.envio-externo { margin-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.envio-externo button { padding: 10px 6px; font-size: .88rem; }
+.whats-um-a-um { margin-top: 10px; }
+.whats-um-a-um summary { cursor: pointer; font-weight: 600; color: var(--suave); padding: 6px 0; }
+.titulo-lista { margin: 18px 0 8px; }
+.item.mensagem .texto { white-space: pre-wrap; margin-top: 6px; line-height: 1.45; overflow-wrap: anywhere; }
+.item.mensagem.nova { border-left: 4px solid var(--marca); }
+.item.mensagem.urgente { border-left: 4px solid var(--vermelho); }
+.item.mensagem .para { color: var(--suave); font-size: .82rem; margin-top: 6px; }

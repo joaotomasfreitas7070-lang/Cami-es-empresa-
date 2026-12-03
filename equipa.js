@@ -32,9 +32,12 @@ const PERMISSOES = [
   ['guias_pedir', 'Pedir guias de transporte (dizer a carga)'],
   ['guias_fazer', 'Fazer as guias de transporte (anexar o PDF)'],
   ['guias_ver_todas', 'Ver as guias de todos os condutores'],
+  ['mensagens_enviar', 'Enviar mensagens à equipa (app, email, SMS)'],
 ];
 const TIPOS_SYNC = ['carrinhas', 'viagens', 'abastecimentos', 'despesas', 'custosFixos', 'ferias', 'ocorrencias',
-  'salarios', 'processamentos', 'clientes', 'escalas', 'guias'];
+  'salarios', 'processamentos', 'clientes', 'escalas', 'guias', 'mensagens'];
+// Nº interno da pessoa (ex: Nº 007)
+const numInterno = (m) => (m?.numero_interno ? 'Nº ' + String(m.numero_interno).padStart(3, '0') : '');
 const URGENCIA = { baixa: ['ok', '🟢 Pode trabalhar'], media: ['medio', '🟠 Ver em breve'], alta: ['mau', '🔴 Parada'] };
 const ESTADO_OC = { Aberto: ['mau', 'Por resolver'], 'Em reparação': ['medio', '🔧 Em reparação'], Resolvido: ['ok', '✓ Resolvido'] };
 const ESTADO_FER = { Pendente: ['medio', '⏳ À espera'], Aprovado: ['ok', '✓ Aprovado'], Recusado: ['mau', '✕ Recusado'], Cancelado: ['neutro', 'Cancelado'] };
@@ -154,6 +157,7 @@ const Equipa = {
       case 'salarios': case 'processamentos': return this.pode('salarios');
       case 'clientes': return this.pode('clientes');
       case 'escalas': return this.pode('escalas_gerir');
+      case 'mensagens': return this.pode('mensagens_enviar');
       case 'guias': return this.pode('guias_fazer') || ((meu || this.pode('guias_ver_todas')) && this.pode('guias_pedir') && (r?.estado || 'Pedida') === 'Pedida');
       default: return this.pode('financeiro');
     }
@@ -531,12 +535,21 @@ const Equipa = {
       DOCS_PESSOA.forEach(([k]) => { registo[k] = f[k] || null; });
       registo.carta_categorias = (f.carta_categorias || '').trim().toUpperCase() || null;
     }
+    // Nº interno (só se o Supabase já tiver o campo — equipa-6.sql). Vazio = o seguinte, automático.
+    if (this.membros.some((x) => 'numero_interno' in x)) {
+      const n = Math.round(N(f.numero_interno));
+      if (n > 0 && this.membros.some((x) => x.numero_interno === n && x.id !== editId)) {
+        aviso(`❌ O ${numInterno({ numero_interno: n })} já é de ${this.membros.find((x) => x.numero_interno === n).nome}.`); return false;
+      }
+      registo.numero_interno = n > 0 ? n : null;
+    }
     const q = editId
       ? this.cli().from('membros').update(registo).eq('id', editId)
       : this.cli().from('membros').insert({ ...registo, empresa_id: this.empresa.id });
     const { error } = await q;
     if (error) {
       aviso(erroDeRede(error) ? '❌ Precisa de internet para alterar pessoas.'
+        : /numero_interno/i.test(error.message) ? '❌ Esse nº interno já está a ser usado.'
         : /duplicate|unique/i.test(error.message) ? '❌ Já existe uma pessoa com esse email.'
           : /row-level|policy/i.test(error.message) ? '⛔ Sem permissão para isso.'
             : /data_nascimento|contacto_emergencia|column/i.test(error.message) ? '❌ Falta correr o ficheiro equipa-2.sql no Supabase.'
@@ -548,7 +561,7 @@ const Equipa = {
     const senha = (f.senha_inicial || '').trim();
     const membro = this.membros.find((m) => m.email === registo.email);
     if (senha && membro && !membro.user_id) await this.criarConta(membro, senha);
-    else aviso(editId ? '✅ Pessoa atualizada' : `✅ ${registo.nome} adicionado. Envie-lhe o convite (📤).`);
+    else aviso(editId ? '✅ Pessoa atualizada' : `✅ ${registo.nome} adicionado${numInterno(membro) ? ' com o ' + numInterno(membro) : ''}. Envie-lhe o convite (📤).`);
     return true;
   },
   async criarConta(m, senha) {
@@ -714,6 +727,12 @@ const Equipa = {
   avisos() {
     if (!this.empresa) return [];
     const out = [];
+    const novas = Mensagens.porLer();
+    if (novas.length) {
+      const u = novas.some((m) => m.urgente);
+      out.push({ cls: u ? 'mau' : 'medio', icone: u ? '🔴' : '📢', txt: novas.length > 1 ? `${novas.length} mensagens novas da empresa` : `Mensagem: ${novas[0].assunto || novas[0].texto.slice(0, 50)}`,
+        sub: `de ${novas[0].de || 'RH'} · toque para ler`, ir: 'equipa', foco: 'listaMensagens' });
+    }
     if (this.pode('ferias_aprovar')) {
       const n = dados.ferias.filter((f) => f.estado === 'Pendente').length;
       if (n) out.push({ cls: 'medio', icone: '🏖️', txt: `${n} pedido${n > 1 ? 's' : ''} de férias por aprovar`, sub: 'Equipa → Pedidos por aprovar' });
@@ -868,6 +887,11 @@ const Equipa = {
     this.desenharFerias();
     this.desenharPessoas();
     this.desenharPermissoes();
+    const temNum = this.membros.some((x) => 'numero_interno' in x);
+    $('#campoNumInterno').hidden = !temNum;
+    if (temNum) $('#formPessoas').elements.numero_interno.placeholder = `automático (${numInterno({ numero_interno: Math.max(0, ...this.membros.map((x) => x.numero_interno || 0)) + 1 })})`;
+    Mensagens.desenhar();
+    numEquipa += Mensagens.porLer().length;
 
     if (this.pode('ferias_aprovar')) numEquipa += dados.ferias.filter((f) => f.estado === 'Pendente').length;
     if (this.gereProblemas()) numEquipa += dados.ocorrencias.filter((o) => o.estado === 'Aberto').length;
@@ -1135,7 +1159,7 @@ const Equipa = {
       const podeMexer = gere && (m.papel !== 'patrao' || this.pode('permissoes_gerir'));
       const sf = this.saldoFerias(m.user_id);
       return `<div class="item pessoa"><span class="avatar">${esc(iniciais(m.nome))}</span><div class="info">
-          <div class="titulo">${esc(m.nome)}${m.user_id === this.user.id ? ' <small>(eu)</small>' : ''}</div>
+          <div class="titulo">${numInterno(m) ? `<span class="badge num-interno">${numInterno(m)}</span> ` : ''}${esc(m.nome)}${m.user_id === this.user.id ? ' <small>(eu)</small>' : ''}</div>
           <div class="sub"><span class="badge papel-${m.papel}">${esc(PAPEIS[m.papel])}</span>
             ${m.user_id ? '' : '<span class="badge medio">Convite por aceitar</span>'}</div>
           <div class="sub">${esc(m.email)}${m.data_nascimento ? ` · 🎂 ${diaMes(m.data_nascimento)}${gere ? ` (${idade(m.data_nascimento)} anos)` : ''}` : ''}</div>
@@ -1327,13 +1351,203 @@ document.addEventListener('click', (e) => {
     const form = $('#formPessoas');
     if (!m) return;
     ['nome', 'email', 'telefone', 'papel', 'dias_ferias', 'data_entrada', 'data_nascimento', 'contacto_emergencia',
-      'carta_validade', 'carta_categorias', 'tacografo_validade', 'exame_medico_validade'].forEach((k) => { form.elements[k].value = m[k] ?? ''; });
+      'carta_validade', 'carta_categorias', 'tacografo_validade', 'exame_medico_validade', 'numero_interno'].forEach((k) => { form.elements[k].value = m[k] ?? ''; });
     form.dataset.editId = m.id;
     $('#blocoSenhaInicial').hidden = !!m.user_id;
     form.querySelector('.tituloForm').textContent = '✏️ A editar ' + m.nome;
     form.querySelector('.cancelar').hidden = false;
     form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else if (t.classList.contains('abrirFicheiro')) Equipa.abrirFicheiro(d.caminho);
+});
+
+/* ---------- Mensagens à equipa (RH → todos, condutores, ou quem escolher) ---------- */
+const PAPEIS_PLURAL = { patrao: 'Patrão', rh: 'RH', contabilidade: 'Contabilidade', logistica: 'Logística', condutor: 'Condutores', mecanico: 'Mecânicos', marketing: 'Marketing' };
+const semAcentos = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const Mensagens = {
+  sel: new Set(), procura: '',
+  chave() { return 'frota-msg-lidas-' + (Equipa.user?.id || ''); },
+  lidas() { try { return new Set(JSON.parse(localStorage.getItem(this.chave()) || '[]')); } catch (e) { return new Set(); } },
+  marcarLidas(ids) {
+    if (!ids.length) return;
+    const l = this.lidas(); ids.forEach((i) => l.add(i));
+    try { localStorage.setItem(this.chave(), JSON.stringify([...l].slice(-500))); } catch (e) { /* */ }
+  },
+  todas() { return (dados.mensagens || []).slice().sort((a, b) => String(b.em || b.data).localeCompare(String(a.em || a.data))); },
+  minhas() { const u = Equipa.user?.id; return this.todas().filter((m) => u && (m.para || []).includes(u)); },
+  porLer() { if (!Equipa.empresa) return []; const l = this.lidas(); return this.minhas().filter((m) => !l.has(m.id) && m.deId !== Equipa.user?.id); },
+  // pessoas a quem se pode escrever (todas menos eu)
+  pessoas() {
+    return Equipa.membros.filter((m) => m.user_id !== Equipa.user?.id)
+      .sort((a, b) => (a.numero_interno || 1e9) - (b.numero_interno || 1e9) || a.nome.localeCompare(b.nome));
+  },
+  // "3, 5, 10-12" → números; texto → nome / email / papel
+  combina(m, q) {
+    q = q.trim();
+    if (!q) return true;
+    if (/^[\d\s,;-]+$/.test(q) && /\d/.test(q)) {
+      return q.split(/[\s,;]+/).filter(Boolean).some((t) => {
+        const r = t.match(/^(\d+)-(\d+)$/);
+        return r ? m.numero_interno >= Number(r[1]) && m.numero_interno <= Number(r[2]) : Number(t) === m.numero_interno;
+      });
+    }
+    const s = semAcentos(q);
+    return [m.nome, m.email, PAPEIS[m.papel], PAPEIS_PLURAL[m.papel]].some((x) => semAcentos(x).includes(s));
+  },
+  escolhidos() { return this.pessoas().filter((m) => this.sel.has(m.id)); },
+  desenhar() {
+    if (!Equipa.empresa) return;
+    const n = this.porLer().length;
+    $('#numMensagens').hidden = !n; $('#numMensagens').textContent = n;
+    if (Equipa.pode('mensagens_enviar')) this.desenharForm();
+    this.desenharLista();
+  },
+  desenharForm() {
+    const pessoas = this.pessoas();
+    [...this.sel].forEach((id) => { if (!pessoas.some((m) => m.id === id)) this.sel.delete(id); });
+    const papeis = Object.keys(PAPEIS).filter((p) => pessoas.some((m) => m.papel === p));
+    const tudo = (lista) => lista.length && lista.every((m) => this.sel.has(m.id));
+    $('#gruposDestino').innerHTML = [`<button type="button" class="chip ${tudo(pessoas) ? 'ativo' : ''}" data-grupo="todos">Todos (${pessoas.length})</button>`,
+      ...papeis.map((p) => { const l = pessoas.filter((m) => m.papel === p); return `<button type="button" class="chip ${tudo(l) ? 'ativo' : ''}" data-grupo="${p}">${PAPEIS_PLURAL[p]} (${l.length})</button>`; }),
+      this.sel.size ? '<button type="button" class="chip" data-grupo="limpar">✕ Limpar</button>' : ''].join('');
+    const vis = pessoas.filter((m) => this.combina(m, this.procura));
+    $('#listaDestinos').innerHTML = (this.procura && vis.length > 1 ? `<label class="destino"><input type="checkbox" data-destino-todos ${tudo(vis) ? 'checked' : ''}><span class="nome"><b>Marcar os ${vis.length} mostrados</b></span></label>` : '')
+      + (vis.length ? vis.map((m) => `<label class="destino ${this.sel.has(m.id) ? 'on' : ''}"><input type="checkbox" data-destino="${m.id}" ${this.sel.has(m.id) ? 'checked' : ''}>
+        <span class="num">${numInterno(m) || '—'}</span><span class="nome">${esc(m.nome)}<small>${esc(PAPEIS[m.papel] || '')}${m.user_id ? '' : ' · ainda sem conta na app'}</small></span></label>`).join('')
+        : `<div class="vazio">${pessoas.length ? 'Ninguém com esse nome ou nº.' : 'Ainda não há mais pessoas na equipa.'}</div>`);
+    const esc_ = this.escolhidos(), comConta = esc_.filter((m) => m.user_id).length;
+    $('#resumoDestinos').innerHTML = esc_.length
+      ? `<b>${esc_.length} pessoa${esc_.length > 1 ? 's' : ''}</b> escolhida${esc_.length > 1 ? 's' : ''}: ${esc_.slice(0, 6).map((m) => esc(m.nome.split(' ')[0])).join(', ')}${esc_.length > 6 ? '…' : ''}`
+        + (comConta < esc_.length ? ` · <span class="negativo">${esc_.length - comConta} sem conta na app (use email ou SMS)</span>` : '')
+      : 'Escolha um grupo em cima ou marque as pessoas.';
+    $('#listaWhatsMsg').innerHTML = esc_.filter((m) => m.telefone).map((m) => `<button type="button" class="mini" data-whats-msg="${m.id}">💬 ${esc(m.nome.split(' ')[0])}${m.numero_interno ? ' (' + m.numero_interno + ')' : ''}</button>`).join('')
+      || '<span class="ajuda">Escolha primeiro as pessoas.</span>';
+  },
+  desenharLista() {
+    const envia = Equipa.pode('mensagens_enviar'), u = Equipa.user?.id, lidas = this.lidas();
+    const lista = envia ? this.todas() : this.minhas();
+    $('#listaMensagens').innerHTML = lista.length ? lista.map((m) => {
+      const nova = m.deId !== u && (m.para || []).includes(u) && !lidas.has(m.id);
+      const para = (m.paraMembros || []);
+      return `<div class="item mensagem ${nova ? 'nova' : ''} ${m.urgente ? 'urgente' : ''}"><div class="info">
+        <div class="titulo">${m.urgente ? '🔴 ' : ''}${esc(m.assunto || 'Mensagem')}${nova ? ' <span class="badge mau">Nova</span>' : ''}</div>
+        <div class="sub">de ${esc(m.de || Equipa.nomeDe(m.deId))} · ${dataPT(m.data)}${m.em ? ' ' + String(m.em).slice(11, 16) : ''}</div>
+        <div class="texto">${esc(m.texto)}</div>
+        ${envia ? `<div class="para">Para ${para.length} pessoa${para.length === 1 ? '' : 's'}: ${para.slice(0, 12).map((p) => esc(p.nome) + (p.n ? ' (' + p.n + ')' : '')).join(', ')}${para.length > 12 ? '…' : ''}</div>` : ''}
+      </div><div class="direita">${envia ? `<button class="icone" data-msg-reenviar="${m.id}" aria-label="Usar outra vez" title="Escrever outra vez para as mesmas pessoas">↻</button>` + btnApagar('mensagens', m.id) : ''}</div></div>`;
+    }).join('') : vazioMsg(envia ? 'Ainda não enviou mensagens.' : 'Não tem mensagens.');
+  },
+  lerForm() {
+    const f = $('#formMensagem').elements;
+    return { assunto: f.assunto.value.trim(), texto: f.texto.value.trim(), urgente: f.urgente.checked };
+  },
+  validar(precisaTexto = true) {
+    const pessoas = this.escolhidos(), m = this.lerForm();
+    if (!pessoas.length) { aviso('Escolha primeiro a quem enviar.'); return null; }
+    if (precisaTexto && !m.texto) { aviso('Escreva a mensagem.'); $('#formMensagem').elements.texto.focus(); return null; }
+    return { pessoas, ...m };
+  },
+  assinatura() { return `\n\n— ${Equipa.eu?.nome || ''}${Equipa.empresa?.nome ? ', ' + Equipa.empresa.nome : ''}`; },
+  async enviarApp() {
+    if (!this.validar()) return;
+    // a lista de pessoas pode estar antiga (alguém criou conta entretanto)
+    try { await Equipa.carregarEquipa(); } catch (e) { /* sem internet: usa a que tem */ }
+    const v = this.validar();
+    if (!v) return;
+    const para = v.pessoas.filter((m) => m.user_id);
+    if (!para.length) { aviso('Nenhuma destas pessoas tem conta na app. Use o email ou o SMS.'); return; }
+    if (para.length < v.pessoas.length && !confirm(`${v.pessoas.length - para.length} das pessoas ainda não têm conta na app e não vão receber.\nEnviar às outras ${para.length}? (Depois pode usar o email ou o SMS para as restantes.)`)) return;
+    dados.mensagens.push({ id: novoId(), _por: Equipa.userId(), deId: Equipa.user?.id, de: Equipa.eu?.nome || '', data: hojeISO(), em: new Date().toISOString(),
+      assunto: v.assunto, texto: v.texto, urgente: v.urgente, para: para.map((m) => m.user_id),
+      paraMembros: v.pessoas.map((m) => ({ id: m.id, nome: m.nome, n: m.numero_interno || null, conta: !!m.user_id })) });
+    guardar(); desenhar();
+    aviso(`📢 Mensagem enviada a ${para.length} pessoa${para.length > 1 ? 's' : ''}`);
+    this.limpar();
+  },
+  limpar() {
+    const f = $('#formMensagem');
+    f.reset(); this.sel.clear(); this.procura = ''; $('#procurarDestino').value = ''; this.desenharForm();
+  },
+  email(web) {
+    const v = this.validar(false);
+    if (!v) return;
+    const emails = v.pessoas.map((m) => m.email).filter(Boolean);
+    const assunto = v.assunto || `Mensagem ${Equipa.empresa?.nome ? 'da ' + Equipa.empresa.nome : 'da empresa'}`;
+    const corpo = v.texto ? v.texto + this.assinatura() : '';
+    if (web) {
+      window.open(`https://mail.google.com/mail/?view=cm&fs=1&bcc=${encodeURIComponent(emails.join(','))}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`, '_blank');
+      return;
+    }
+    const to = emails.length === 1 ? encodeURIComponent(emails[0]) : '';
+    location.href = `mailto:${to}?${emails.length > 1 ? 'bcc=' + encodeURIComponent(emails.join(',')) + '&' : ''}subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
+  },
+  sms() {
+    const v = this.validar(false);
+    if (!v) return;
+    const nums = v.pessoas.map((m) => m.telefone && '+' + telWhatsApp(m.telefone)).filter(Boolean);
+    if (!nums.length) { aviso('Estas pessoas não têm telemóvel na ficha.'); return; }
+    const corpo = encodeURIComponent([v.assunto, v.texto].filter(Boolean).join('\n\n') + (v.texto ? this.assinatura() : ''));
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    location.href = ios ? `sms:/open?addresses=${nums.join(',')}&body=${corpo}` : `sms:${nums.join(',')}?body=${corpo}`;
+  },
+  whats(id) {
+    const m = Equipa.membros.find((x) => x.id === id), v = this.lerForm();
+    if (!m?.telefone) return;
+    const txt = [v.assunto, v.texto].filter(Boolean).join('\n\n') + (v.texto ? this.assinatura() : '');
+    window.open(`https://wa.me/${telWhatsApp(m.telefone)}?text=${encodeURIComponent(txt)}`, '_blank');
+  },
+};
+$('#gruposDestino').addEventListener('click', (e) => {
+  const c = e.target.closest('[data-grupo]');
+  if (!c) return;
+  const g = c.dataset.grupo, pessoas = Mensagens.pessoas();
+  if (g === 'limpar') Mensagens.sel.clear();
+  else {
+    const l = g === 'todos' ? pessoas : pessoas.filter((m) => m.papel === g);
+    const todos = l.every((m) => Mensagens.sel.has(m.id));
+    l.forEach((m) => (todos ? Mensagens.sel.delete(m.id) : Mensagens.sel.add(m.id)));
+  }
+  Mensagens.desenharForm();
+});
+$('#listaDestinos').addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.dataset.destino) { if (t.checked) Mensagens.sel.add(t.dataset.destino); else Mensagens.sel.delete(t.dataset.destino); }
+  else if ('destinoTodos' in t.dataset) Mensagens.pessoas().filter((m) => Mensagens.combina(m, Mensagens.procura)).forEach((m) => (t.checked ? Mensagens.sel.add(m.id) : Mensagens.sel.delete(m.id)));
+  Mensagens.desenharForm();
+});
+$('#procurarDestino').addEventListener('input', (e) => { Mensagens.procura = e.target.value; Mensagens.desenharForm(); });
+// Enter na procura por números marca logo essas pessoas
+$('#procurarDestino').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  const vis = Mensagens.pessoas().filter((m) => Mensagens.combina(m, Mensagens.procura));
+  vis.forEach((m) => Mensagens.sel.add(m.id));
+  Mensagens.procura = ''; e.target.value = ''; Mensagens.desenharForm();
+  if (vis.length) aviso(`✓ ${vis.length} pessoa${vis.length > 1 ? 's' : ''} marcada${vis.length > 1 ? 's' : ''}`);
+});
+$('#formMensagem').addEventListener('submit', (e) => { e.preventDefault(); Mensagens.enviarApp(); });
+$('#msgEmail').addEventListener('click', () => Mensagens.email(false));
+$('#msgGmailWeb').addEventListener('click', () => Mensagens.email(true));
+$('#msgSms').addEventListener('click', () => Mensagens.sms());
+document.addEventListener('click', (e) => {
+  const w = e.target.closest('[data-whats-msg]');
+  if (w) { Mensagens.whats(w.dataset.whatsMsg); return; }
+  const r = e.target.closest('[data-msg-reenviar]');
+  if (r) {
+    const m = dados.mensagens.find((x) => x.id === r.dataset.msgReenviar);
+    if (!m) return;
+    Mensagens.sel = new Set((m.paraMembros || []).map((p) => p.id));
+    const f = $('#formMensagem').elements;
+    f.assunto.value = m.assunto || ''; f.texto.value = m.texto || ''; f.urgente.checked = !!m.urgente;
+    Mensagens.desenharForm();
+    $('#formMensagem').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    aviso('↻ Mesmas pessoas e texto — altere e envie');
+  }
+  // abrir as mensagens marca-as como lidas
+  const chip = e.target.closest('[data-sub="mensagens"]');
+  if (chip && Equipa.pode('mensagens_enviar')) Equipa.carregarEquipa().then(() => Mensagens.desenharForm()).catch(() => {});
+  if (chip || (e.target.closest('[data-foco="listaMensagens"]'))) {
+    setTimeout(() => { Mensagens.desenharLista(); Mensagens.marcarLidas(Mensagens.minhas().map((m) => m.id)); setTimeout(() => desenhar(), 1500); }, 100);
+  }
 });
 
 /* (o arranque está no fim de rh.js) */
