@@ -1,6 +1,6 @@
 // Guarda uma cópia do site no dispositivo para abrir sem internet.
 // Estratégia: tenta sempre a versão mais recente da internet; sem rede usa a cópia.
-const CACHE = 'freitas-v19';
+const CACHE = 'freitas-v20';
 const FICHEIROS = [
   './', 'index.html', 'style.css', 'app.js', 'equipa.js', 'rh.js', 'config.js', 'manifest.webmanifest',
   'img/logo.png', 'img/logo-128.png', 'img/favicon.png', 'img/apple-touch-icon.png',
@@ -28,7 +28,8 @@ self.addEventListener('fetch', (e) => {
 
   e.respondWith((async () => {
     try {
-      const resp = await fetch(req);
+      // os nossos ficheiros vêm sempre frescos (sem esperar pela cache do navegador, que guarda 10 min)
+      const resp = await fetch(nosso ? new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : req);
       if (resp && (resp.ok || resp.type === 'opaque')) {
         const copia = resp.clone();
         caches.open(CACHE).then((c) => c.put(req, copia)).catch(() => {});
