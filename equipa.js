@@ -1419,8 +1419,9 @@ const Mensagens = {
       ? `<b>${esc_.length} pessoa${esc_.length > 1 ? 's' : ''}</b> escolhida${esc_.length > 1 ? 's' : ''}: ${esc_.slice(0, 6).map((m) => esc(m.nome.split(' ')[0])).join(', ')}${esc_.length > 6 ? '…' : ''}`
         + (comConta < esc_.length ? ` · <span class="negativo">${esc_.length - comConta} sem conta na app (use email ou SMS)</span>` : '')
       : 'Escolha um grupo em cima ou marque as pessoas.';
-    $('#listaWhatsMsg').innerHTML = esc_.filter((m) => m.telefone).map((m) => `<button type="button" class="mini" data-whats-msg="${m.id}">💬 ${esc(m.nome.split(' ')[0])}${m.numero_interno ? ' (' + m.numero_interno + ')' : ''}</button>`).join('')
-      || '<span class="ajuda">Escolha primeiro as pessoas.</span>';
+    const comTel = esc_.filter((m) => m.telefone);
+    $('#blocoWhatsMsg').hidden = comTel.length < 2;
+    $('#listaWhatsMsg').innerHTML = comTel.map((m) => `<button type="button" class="mini" data-whats-msg="${m.id}">💬 ${esc(m.nome.split(' ')[0])}${m.numero_interno ? ' (' + m.numero_interno + ')' : ''}</button>`).join('');
   },
   desenharLista() {
     const envia = Equipa.pode('mensagens_enviar'), u = Equipa.user?.id, lidas = this.lidas();
@@ -1467,18 +1468,34 @@ const Mensagens = {
     const f = $('#formMensagem');
     f.reset(); this.sel.clear(); this.procura = ''; $('#procurarDestino').value = ''; this.desenharForm();
   },
-  email(web) {
+  // Gmail: no iPhone abre a app Gmail; no Android o email (Gmail); no PC o Gmail no navegador
+  gmail() {
     const v = this.validar(false);
     if (!v) return;
     const emails = v.pessoas.map((m) => m.email).filter(Boolean);
     const assunto = v.assunto || `Mensagem ${Equipa.empresa?.nome ? 'da ' + Equipa.empresa.nome : 'da empresa'}`;
     const corpo = v.texto ? v.texto + this.assinatura() : '';
-    if (web) {
-      window.open(`https://mail.google.com/mail/?view=cm&fs=1&bcc=${encodeURIComponent(emails.join(','))}&su=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`, '_blank');
-      return;
-    }
-    const to = emails.length === 1 ? encodeURIComponent(emails[0]) : '';
-    location.href = `mailto:${to}?${emails.length > 1 ? 'bcc=' + encodeURIComponent(emails.join(',')) + '&' : ''}subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
+    const e = encodeURIComponent, um = emails.length === 1;
+    const para = um ? `to=${e(emails[0])}` : `bcc=${e(emails.join(','))}`;
+    const mailto = `mailto:${um ? e(emails[0]) : ''}?${um ? '' : 'bcc=' + e(emails.join(',')) + '&'}subject=${e(assunto)}&body=${e(corpo)}`;
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (ios) {
+      // se a app Gmail não estiver instalada, passa para a app de email do iPhone
+      const t = setTimeout(() => { if (document.visibilityState === 'visible') location.href = mailto; }, 1500);
+      document.addEventListener('visibilitychange', () => clearTimeout(t), { once: true });
+      location.href = `googlegmail:///co?${para}&subject=${e(assunto)}&body=${e(corpo)}`;
+    } else if (/Android/.test(ua)) location.href = mailto;
+    else window.open(`https://mail.google.com/mail/?view=cm&fs=1&${um ? 'to' : 'bcc'}=${e(emails.join(','))}&su=${e(assunto)}&body=${e(corpo)}`, '_blank');
+  },
+  // WhatsApp: 1 pessoa → conversa dela; várias → escolher o grupo ou os contactos
+  whatsapp() {
+    const v = this.validar(false);
+    if (!v) return;
+    const txt = [v.assunto, v.texto].filter(Boolean).join('\n\n') + (v.texto ? this.assinatura() : '');
+    const tels = v.pessoas.filter((m) => m.telefone);
+    const url = tels.length === 1 ? `https://wa.me/${telWhatsApp(tels[0].telefone)}?text=${encodeURIComponent(txt)}` : `https://wa.me/?text=${encodeURIComponent(txt)}`;
+    if (!window.open(url, '_blank')) location.href = url;
   },
   sms() {
     const v = this.validar(false);
@@ -1525,8 +1542,8 @@ $('#procurarDestino').addEventListener('keydown', (e) => {
   if (vis.length) aviso(`✓ ${vis.length} pessoa${vis.length > 1 ? 's' : ''} marcada${vis.length > 1 ? 's' : ''}`);
 });
 $('#formMensagem').addEventListener('submit', (e) => { e.preventDefault(); Mensagens.enviarApp(); });
-$('#msgEmail').addEventListener('click', () => Mensagens.email(false));
-$('#msgGmailWeb').addEventListener('click', () => Mensagens.email(true));
+$('#msgGmail').addEventListener('click', () => Mensagens.gmail());
+$('#msgWhats').addEventListener('click', () => Mensagens.whatsapp());
 $('#msgSms').addEventListener('click', () => Mensagens.sms());
 document.addEventListener('click', (e) => {
   const w = e.target.closest('[data-whats-msg]');

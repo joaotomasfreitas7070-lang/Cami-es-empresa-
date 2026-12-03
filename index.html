@@ -588,12 +588,12 @@
           <label class="linha-check"><input type="checkbox" name="urgente"> 🔴 Urgente (a notificação aparece em destaque)</label>
           <button type="submit" class="principal">📢 Enviar na app (notificação no telemóvel)</button>
           <div class="botoes envio-externo">
-            <button type="button" id="msgEmail">✉️ Email / Gmail</button>
-            <button type="button" id="msgGmailWeb">🌐 Gmail no PC</button>
+            <button type="button" id="msgGmail">✉️ Gmail</button>
+            <button type="button" id="msgWhats">💬 WhatsApp</button>
             <button type="button" id="msgSms">📱 SMS</button>
           </div>
-          <details class="whats-um-a-um"><summary>💬 WhatsApp (um a um)</summary><div id="listaWhatsMsg" class="lembrar-botoes"></div></details>
-          <p class="ajuda">Na app, a mensagem fica guardada aqui e chega como notificação a quem tem conta. Por email vai em cópia oculta (ninguém vê os emails dos outros). No iPhone, o botão de email abre a app de email que estiver escolhida (pode ser o Gmail).</p>
+          <div class="whats-um-a-um" id="blocoWhatsMsg" hidden><p class="ajuda">Ou WhatsApp a cada pessoa:</p><div id="listaWhatsMsg" class="lembrar-botoes"></div></div>
+          <p class="ajuda"><b>Na app</b>: fica guardada aqui e chega como notificação a quem tem conta. <b>Gmail</b>: abre o Gmail (no telemóvel a app, no PC o site) com todos em cópia oculta. <b>WhatsApp</b>: com várias pessoas, abre o WhatsApp para escolher o grupo da empresa ou os contactos.</p>
         </form>
         <h3 class="titulo-lista" data-perm="mensagens_enviar">Mensagens enviadas</h3>
         <div id="listaMensagens" class="lista"></div>
