@@ -418,6 +418,7 @@
           <button type="button" class="chip" data-sub="guias" data-perm="guias_pedir|guias_fazer|guias_ver_todas">📄 Guias <span class="num-mini" id="numGuias" hidden></span></button>
           <button type="button" class="chip" data-sub="ferias">🏖️ Férias</button>
           <button type="button" class="chip" data-sub="escalas">📅 Escalas</button>
+          <button type="button" class="chip" data-sub="mensagens">📢 Mensagens <span class="num-mini" id="numMensagens" hidden></span></button>
           <button type="button" class="chip" data-sub="pessoas">👥 Pessoas</button>
           <button type="button" class="chip" data-sub="salarios" data-perm="salarios">💶 Salários</button>
           <button type="button" class="chip" data-sub="recibos">🧾 Recibos</button>
@@ -573,6 +574,31 @@
           </form>
         </div>
 
+        <div class="sub-painel" data-sub-painel="mensagens">
+        <h2>📢 Mensagens</h2>
+        <form id="formMensagem" class="formulario" data-perm="mensagens_enviar" novalidate>
+          <h3>Nova mensagem</h3>
+          <div class="rotulo">Para quem</div>
+          <div class="filtros grupos-destino" id="gruposDestino"></div>
+          <input type="search" id="procurarDestino" placeholder="🔍 Nome ou nº interno (ex: 3, 5, 10-12)" aria-label="Procurar pessoa" autocomplete="off">
+          <div id="listaDestinos" class="lista-destinos"></div>
+          <p class="ajuda resumo-destinos" id="resumoDestinos"></p>
+          <label>Assunto<input type="text" name="assunto" maxlength="80" placeholder="ex: Reunião sexta às 18h"></label>
+          <label>Mensagem<textarea name="texto" rows="5" maxlength="2000" placeholder="Escreva aqui a mensagem…"></textarea></label>
+          <label class="linha-check"><input type="checkbox" name="urgente"> 🔴 Urgente (a notificação aparece em destaque)</label>
+          <button type="submit" class="principal">📢 Enviar na app (notificação no telemóvel)</button>
+          <div class="botoes envio-externo">
+            <button type="button" id="msgEmail">✉️ Email / Gmail</button>
+            <button type="button" id="msgGmailWeb">🌐 Gmail no PC</button>
+            <button type="button" id="msgSms">📱 SMS</button>
+          </div>
+          <details class="whats-um-a-um"><summary>💬 WhatsApp (um a um)</summary><div id="listaWhatsMsg" class="lembrar-botoes"></div></details>
+          <p class="ajuda">Na app, a mensagem fica guardada aqui e chega como notificação a quem tem conta. Por email vai em cópia oculta (ninguém vê os emails dos outros). No iPhone, o botão de email abre a app de email que estiver escolhida (pode ser o Gmail).</p>
+        </form>
+        <h3 class="titulo-lista" data-perm="mensagens_enviar">Mensagens enviadas</h3>
+        <div id="listaMensagens" class="lista"></div>
+        </div>
+
         <div class="sub-painel" data-sub-painel="pessoas">
         <h2>👥 Pessoas</h2>
         <div id="listaPessoas" class="lista"></div>
@@ -591,6 +617,7 @@
             <label>Dias de férias / ano<input type="number" name="dias_ferias" min="0" max="60" value="22" inputmode="numeric"></label>
             <label>Data de entrada<input type="date" name="data_entrada"></label>
           </div>
+          <label id="campoNumInterno" hidden>Nº interno<input type="number" name="numero_interno" min="1" max="99999" step="1" inputmode="numeric" placeholder="automático"></label>
           <label>Contacto de emergência (opcional)<input type="text" name="contacto_emergencia" placeholder="ex: Maria (mãe) 913 000 000"></label>
           <details class="docs-conducao">
             <summary>🪪 Documentos de condução (opcional)</summary>

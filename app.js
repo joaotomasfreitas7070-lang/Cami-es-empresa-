@@ -23,7 +23,7 @@ function normalizar(d, semPadroes = false) {
   const out = {
     carrinhas: d.carrinhas || [], viagens: d.viagens || [], abastecimentos: d.abastecimentos || [],
     despesas: d.despesas || [], ferias: d.ferias || [], ocorrencias: d.ocorrencias || [],
-    salarios: d.salarios || [], processamentos: d.processamentos || [], clientes: d.clientes || [], escalas: d.escalas || [], guias: d.guias || [],
+    salarios: d.salarios || [], processamentos: d.processamentos || [], clientes: d.clientes || [], escalas: d.escalas || [], guias: d.guias || [], mensagens: d.mensagens || [],
     custosFixos: d.custosFixos || (semPadroes ? [] : FIXOS_BASE.map(([nome, valor]) => ({ id: novoId(), nome, valor, periodo: 'Mensal' }))),
     parametros: { ...PARAMETROS_BASE, ...(d.parametros || {}) },
     ultimaCopia: d.ultimaCopia || null,
