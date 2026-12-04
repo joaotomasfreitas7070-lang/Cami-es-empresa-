@@ -122,6 +122,7 @@
         </div>
       </div>
 
+      <div id="painelPonto"></div>
       <div id="painelBlocos" class="painel-blocos"></div>
 
       <div data-perm="financeiro" class="painel-fin">
@@ -414,6 +415,7 @@
         </details>
 
         <div class="subnav" data-subnav="equipa">
+          <button type="button" class="chip" data-sub="ponto">⏱️ Ponto <span class="num-mini" id="numPonto" hidden></span></button>
           <button type="button" class="chip" data-sub="problemas">⚠️ Problemas</button>
           <button type="button" class="chip" data-sub="guias" data-perm="guias_pedir|guias_fazer|guias_ver_todas">📄 Guias <span class="num-mini" id="numGuias" hidden></span></button>
           <button type="button" class="chip" data-sub="ferias">🏖️ Férias</button>
@@ -422,6 +424,67 @@
           <button type="button" class="chip" data-sub="pessoas">👥 Pessoas</button>
           <button type="button" class="chip" data-sub="salarios" data-perm="salarios">💶 Salários</button>
           <button type="button" class="chip" data-sub="recibos">🧾 Recibos</button>
+        </div>
+
+        <div class="sub-painel" data-sub-painel="ponto">
+        <h2>⏱️ Ponto</h2>
+        <div id="pontoEu"></div>
+        <h3 class="titulo-lista">As minhas horas · <span id="tituloPontoMes"></span></h3>
+        <div class="tabela-wrap"><table class="tabela ponto-tabela" id="pontoMeuMes"></table></div>
+        <div class="botoes espaco"><button type="button" id="btnPontoMeuPdf">📄 O meu mapa de horas (PDF)</button></div>
+        <details class="caixa" id="detCorrecao">
+          <summary>✏️ Esqueci-me de marcar</summary>
+          <form id="formCorrecao" class="formulario sem-caixa">
+            <p class="ajuda">Diga o que faltou e porquê. O RH aprova ou recusa (fica registado).</p>
+            <label>O que faltou marcar
+              <select name="acao"><option value="saida">⏹️ Saída</option><option value="entrada">▶️ Entrada</option><option value="pausa">☕ Pausa</option><option value="retoma">↩️ Regresso da pausa</option></select>
+            </label>
+            <div class="grid2">
+              <label>Dia<input type="date" name="data" required></label>
+              <label>Hora<input type="time" name="hora" required></label>
+            </div>
+            <label>Motivo<input type="text" name="motivo" required maxlength="300" placeholder="ex: fiquei sem bateria no telemóvel"></label>
+            <button type="submit" class="principal">Pedir correção ao RH</button>
+          </form>
+          <div id="minhasCorrecoes" class="lista"></div>
+        </details>
+
+        <div data-perm="ponto_gerir" class="ponto-rh">
+          <h2>👥 Ponto da equipa</h2>
+          <div class="bloco"><h3><span>🟢 Agora</span></h3><div id="pontoAgora"></div></div>
+          <h3 class="titulo-lista">Correções por aprovar</h3>
+          <div id="pontoCorrecoes" class="lista"></div>
+          <h3 class="titulo-lista">⚠️ Horas a verificar</h3>
+          <p class="ajuda">O que não bate certo: sem saída, sem localização, longe da base, viagens sem ponto, km que não batem com as horas, dias longos…</p>
+          <div id="pontoVerificar" class="lista-avisos"></div>
+          <h3 class="titulo-lista">Horas de cada pessoa · <span id="tituloPontoEquipa"></span></h3>
+          <p class="ajuda">Toque numa pessoa para ver os dias, as marcações e o mapa em PDF. As horas extra passam sozinhas para os salários ao preparar o mês.</p>
+          <div class="tabela-wrap"><table class="tabela clicavel" id="pontoResumo"></table></div>
+          <div id="pontoDetalhe"></div>
+          <details class="caixa">
+            <summary>➕ Acrescentar uma marcação esquecida</summary>
+            <form id="formPontoRH" class="formulario sem-caixa">
+              <div class="grid2">
+                <label>Pessoa<select name="userId" required></select></label>
+                <label>Marcação
+                  <select name="acao"><option value="saida">⏹️ Saída</option><option value="entrada">▶️ Entrada</option><option value="pausa">☕ Pausa</option><option value="retoma">↩️ Regresso da pausa</option></select>
+                </label>
+              </div>
+              <div class="grid2">
+                <label>Dia<input type="date" name="data" required></label>
+                <label>Hora<input type="time" name="hora" required></label>
+              </div>
+              <label>Nota<input type="text" name="nota" maxlength="200" placeholder="ex: confirmado com o cliente"></label>
+              <button type="submit" class="principal">Acrescentar</button>
+            </form>
+          </details>
+          <details class="caixa">
+            <summary>📍 Base (armazém / garagem)</summary>
+            <p class="ajuda" id="pontoBaseInfo"></p>
+            <label class="rotulo">Avisar a mais de (km)<input type="number" id="pontoRaio" min="0.2" step="0.1" value="2" inputmode="decimal"></label>
+            <button type="button" id="btnPontoBase">📍 Guardar o sítio onde estou como base</button>
+          </details>
+        </div>
         </div>
 
         <div class="sub-painel" data-sub-painel="problemas">
@@ -689,10 +752,11 @@
               <label>Adiantamento (€)<input type="number" name="adiantamento" min="0" step="0.01" inputmode="decimal"></label>
             </div>
             <div class="grid3">
-              <label>Horas extra 1.ª hora<input type="number" name="he1" min="0" step="0.5" inputmode="decimal"></label>
-              <label>Horas extra seguintes<input type="number" name="he2" min="0" step="0.5" inputmode="decimal"></label>
-              <label>Horas em descanso / feriado<input type="number" name="heDescanso" min="0" step="0.5" inputmode="decimal"></label>
+              <label>Horas extra 1.ª hora<input type="number" name="he1" min="0" step="0.25" inputmode="decimal"></label>
+              <label>Horas extra seguintes<input type="number" name="he2" min="0" step="0.25" inputmode="decimal"></label>
+              <label>Horas em descanso / feriado<input type="number" name="heDescanso" min="0" step="0.25" inputmode="decimal"></label>
             </div>
+            <button type="button" id="procPonto" class="mini">⏱️ Usar as horas extra do ponto</button>
             <div class="grid3">
               <label>Subsídio de férias (€)<input type="number" name="subFerias" min="0" step="0.01" inputmode="decimal"></label>
               <label>Subsídio de Natal (€)<input type="number" name="subNatal" min="0" step="0.01" inputmode="decimal"></label>
@@ -954,6 +1018,7 @@
   <script src="config.js"></script>
   <script src="app.js"></script>
   <script src="equipa.js"></script>
+  <script src="ponto.js"></script>
   <script src="rh.js"></script>
 </body>
 </html>

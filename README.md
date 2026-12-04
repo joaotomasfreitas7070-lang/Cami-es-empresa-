@@ -100,5 +100,13 @@ Correr `supabase/equipa-5.sql` no Supabase (uma vez) e voltar a publicar a funç
 - Cada pessoa nova recebe o nº seguinte sozinha. O RH pode mudar o nº ao editar a pessoa (não deixa repetir).
 - **Equipa → 📢 Mensagens**: o RH escolhe Todos, Condutores, outro grupo, ou procura pelo nome ou pelo nº (ex: `3, 5, 10-12` + Enter) e envia na app (notificação), por email/Gmail (cópia oculta), por SMS ou WhatsApp um a um.
 
+## ⏱️ Ponto — controlo das horas (atualização 7)
+1. No Supabase → **SQL Editor** → cole `supabase/equipa-7.sql` → **Run** (uma vez).
+2. No Supabase → **Edge Functions** → `smart-handler` (notificar) → cole o novo `supabase/functions/notificar/index.ts` → **Deploy** (avisos de correções).
+- Cada pessoa marca no **Painel**: ▶️ Entrar, ☕ Pausa, ↩️ Voltar, ⏹️ Sair. A hora é a do **servidor** (mudar o relógio do telemóvel não serve de nada) e fica guardado o **local**.
+- Ninguém consegue escrever ou mudar marcações à mão: esquecimentos vão por **✏️ Pedir correção** (com motivo, até 31 dias para trás) e o RH aprova ou recusa — fica tudo registado.
+- **Equipa → ⏱️ Ponto** (RH / patrão): quem está a trabalhar agora, correções por aprovar, **horas a verificar** (sem saída, sem localização, longe da base, viagens/abastecimentos sem ponto, km que não batem com as horas, dias longos, semanas de mais de 48 h), horas de cada um e mapa de horas em PDF para assinar.
+- Ao **preparar o mês** nos salários, as horas extra do ponto entram sozinhas (1.ª hora, seguintes, descanso/feriado).
+
 ## 🏠 Casas das Obras (site à parte)
 Fotos semanais das casas das obras, com regras e avisos aos encarregados: ver [`obras/README.md`](obras/README.md).

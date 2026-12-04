@@ -33,9 +33,10 @@ const PERMISSOES = [
   ['guias_fazer', 'Fazer as guias de transporte (anexar o PDF)'],
   ['guias_ver_todas', 'Ver as guias de todos os condutores'],
   ['mensagens_enviar', 'Enviar mensagens à equipa (app, email, SMS)'],
+  ['ponto_gerir', 'Ver e gerir o ponto (horas) de todos, aprovar correções'],
 ];
 const TIPOS_SYNC = ['carrinhas', 'viagens', 'abastecimentos', 'despesas', 'custosFixos', 'ferias', 'ocorrencias',
-  'salarios', 'processamentos', 'clientes', 'escalas', 'guias', 'mensagens'];
+  'salarios', 'processamentos', 'clientes', 'escalas', 'guias', 'mensagens', 'ponto'];
 // Nº interno da pessoa (ex: Nº 007)
 const numInterno = (m) => (m?.numero_interno ? 'Nº ' + String(m.numero_interno).padStart(3, '0') : '');
 const URGENCIA = { baixa: ['ok', '🟢 Pode trabalhar'], media: ['medio', '🟠 Ver em breve'], alta: ['mau', '🔴 Parada'] };
@@ -158,6 +159,7 @@ const Equipa = {
       case 'clientes': return this.pode('clientes');
       case 'escalas': return this.pode('escalas_gerir');
       case 'mensagens': return this.pode('mensagens_enviar');
+      case 'ponto': return this.pode('ponto_gerir');
       case 'guias': return this.pode('guias_fazer') || ((meu || this.pode('guias_ver_todas')) && this.pode('guias_pedir') && (r?.estado || 'Pedida') === 'Pedida');
       default: return this.pode('financeiro');
     }
@@ -727,6 +729,7 @@ const Equipa = {
   avisos() {
     if (!this.empresa) return [];
     const out = [];
+    if (typeof Ponto !== 'undefined') out.push(...Ponto.avisos());
     const novas = Mensagens.porLer();
     if (novas.length) {
       const u = novas.some((m) => m.urgente);
@@ -854,7 +857,7 @@ const Equipa = {
     const saud = $('#saudacao');
     saud.hidden = !ok;
     let numEquipa = 0;
-    if (!ok) { $('#numEquipa').hidden = true; $('#painelBlocos').innerHTML = ''; return; }
+    if (!ok) { $('#numEquipa').hidden = true; $('#painelBlocos').innerHTML = ''; $('#painelPonto').innerHTML = ''; return; }
 
     saud.innerHTML = `<span class="avatar">${esc(iniciais(this.eu?.nome))}</span><div><b>Olá, ${esc((this.eu?.nome || '').split(' ')[0])} 👋</b>
       <small>${esc(PAPEIS[this.eu?.papel] || '')} · ${esc(this.empresa.nome || '')}</small></div>`;
@@ -892,6 +895,7 @@ const Equipa = {
     if (temNum) $('#formPessoas').elements.numero_interno.placeholder = `automático (${numInterno({ numero_interno: Math.max(0, ...this.membros.map((x) => x.numero_interno || 0)) + 1 })})`;
     Mensagens.desenhar();
     numEquipa += Mensagens.porLer().length;
+    if (typeof Ponto !== 'undefined') { Ponto.desenhar(); if (this.pode('ponto_gerir')) numEquipa += Ponto.pendentes().length; }
 
     if (this.pode('ferias_aprovar')) numEquipa += dados.ferias.filter((f) => f.estado === 'Pendente').length;
     if (this.gereProblemas()) numEquipa += dados.ocorrencias.filter((o) => o.estado === 'Aberto').length;

@@ -77,8 +77,15 @@ const Salarios = {
       id: `proc-${m}-${membro.id}`, _por: Equipa.userId(), membroId: membro.id, userId: membro.user_id || null, nome: membro.nome, mes: m,
       base: N(f.ordenadoBase), diasTrabalhados: this.diasSugeridos(m, membro), faltas: 0, he1: 0, he2: 0, heDescanso: 0,
       subFerias: mm === Number(q.mesSubFerias) ? N(f.ordenadoBase) : 0, subNatal: mm === Number(q.mesSubNatal) ? N(f.ordenadoBase) : 0,
-      outros: 0, adiantamento: 0, notas: '', estado: 'Rascunho',
+      outros: 0, adiantamento: 0, notas: '', estado: 'Rascunho', ...this.horasDoPonto(m, membro),
     };
+  },
+  // Horas extra a partir do ponto (só se houver marcações nesse mês e quem prepara as puder ver)
+  horasDoPonto(m, membro) {
+    if (typeof Ponto === 'undefined' || !membro?.user_id || !Equipa.pode('ponto_gerir')) return {};
+    const t = Ponto.mesDe(membro.user_id, membro, m);
+    if (!t.dias) return {};
+    return { he1: t.he1, he2: t.he2, heDescanso: t.heDescanso, notas: `Horas do ponto: ${num(t.horas, 1)} h em ${t.dias} dias.` };
   },
 
   prepararMes() {
@@ -1016,6 +1023,16 @@ $('#procReabrir').addEventListener('click', () => {
   if (!p || !confirm('Reabrir para alterar? A pessoa deixa de ver este recibo até voltar a fechar.')) return;
   p.estado = 'Rascunho'; delete p.valores; delete p.pagoEm;
   guardar(); desenhar(); Salarios.abrir(p.id);
+});
+$('#procPonto').addEventListener('click', () => {
+  const p = dados.processamentos.find((x) => x.id === Salarios.aberto);
+  if (!p || p.estado !== 'Rascunho') { aviso('Só dá para mudar meses em rascunho.'); return; }
+  const h = Salarios.horasDoPonto(p.mes, membroPorId(p.membroId));
+  if (!('he1' in h)) { aviso(Equipa.pode('ponto_gerir') ? 'Esta pessoa não tem marcações de ponto neste mês.' : 'Só quem gere o ponto pode usar as horas do ponto.'); return; }
+  const f = $('#formProcessamento').elements;
+  f.he1.value = h.he1; f.he2.value = h.he2; f.heDescanso.value = h.heDescanso;
+  $('#formProcessamento').dispatchEvent(new Event('input', { bubbles: true }));
+  aviso(`⏱️ ${h.notas} Carregue em Guardar.`);
 });
 $('#procRecibo').addEventListener('click', () => {
   const p = dados.processamentos.find((x) => x.id === Salarios.aberto);
