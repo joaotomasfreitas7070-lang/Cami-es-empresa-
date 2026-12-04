@@ -333,3 +333,16 @@ language sql stable security definer set search_path = public as $$
    where convite = token and length(token) >= 20 and ativo and user_id is null;
 $$;
 grant execute on function public.casas_convite_info(text) to anon, authenticated;
+
+-- ------------------------------------------- estado de cada pessoa (gestor)
+alter table public.casas_pessoas add column if not exists convite_enviado_em timestamptz;
+
+-- Para o gestor: quem tem os avisos ligados e quando entrou pela última vez
+create or replace function public.casas_estado_pessoas()
+returns table (pessoa_id uuid, avisos int, ultima_entrada timestamptz)
+language sql stable security definer set search_path = public as $$
+  select p.id, (select count(*)::int from casas_push_subs s where s.user_id = p.user_id), u.last_sign_in_at
+    from casas_pessoas p left join auth.users u on u.id = p.user_id
+   where casas_e_gestor();
+$$;
+grant execute on function public.casas_estado_pessoas() to authenticated;

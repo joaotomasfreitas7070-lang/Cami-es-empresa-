@@ -262,7 +262,7 @@ function inicio() {
 function render() {
   window.scrollTo(0, 0);
   mostrarAbas();
-  ({ semana: ecraSemana, problemas: ecraProblemas, casas: ecraCasas, pessoas: ecraPessoas, regras: ecraRegras, minhas: ecraEncarregado })[E.aba]();
+  Promise.resolve(({ semana: ecraSemana, problemas: ecraProblemas, casas: ecraCasas, pessoas: ecraPessoas, regras: ecraRegras, minhas: ecraEncarregado })[E.aba]()).catch(falhou);
 }
 function mostrarAbas() {
   const abertos = E.rels.filter((r) => temProblema(r) && !r.problema_resolvido).length;
@@ -313,9 +313,13 @@ function ecraEncarregado() {
     ${avisosDesligados() ? `<section class="cartao destaque"><p><b>🔔 Ligue os avisos</b> para ser lembrado quando faltarem fotos.</p>
       <button class="b p" type="button" id="ligarAvisos">Ligar avisos neste telemóvel</button></section>` : ''}
     <section class="lista">
-      ${lst.length ? lst.map(({ c, st }) => `<button class="item" type="button" data-casa="${c.id}">
+      ${lst.length ? lst.map(({ c, st }) => {
+        // comentário do gestor (esta semana ou a anterior)
+        const r = [relDe(c.id, s), relDe(c.id, somaDias(s, -7))].find((x) => x?.comentario_gestor);
+        return `<button class="item" type="button" data-casa="${c.id}">
         <span class="t">${esc(c.nome)}</span><span class="d">${chip(st)}</span>
-        <span class="s">${esc(c.obra || '')}</span></button>`).join('')
+        <span class="s">${r ? `<b style="color:var(--acc)">💬 ${esc(r.comentario_gestor)}</b>` : esc(c.obra || '')}</span></button>`;
+      }).join('')
       : '<div class="cartao"><p>Ainda não tem casas atribuídas. Fale com o gestor.</p></div>'}
     </section>
     ${regrasHTML()}`;
@@ -340,8 +344,16 @@ async function abrirCasa(casaId, semana) {
   if (error) return falhou(error);
   const fotos = rel ? await todos(() => sb.from('casas_fotos').select('*').eq('relatorio_id', rel.id).order('criado_em')) : [];
   const podeEditar = !rel?.entregue_em && semana === semanaAtual() && (casa.encarregado_id === E.eu.id || E.eu.papel === 'gestor');
-  const ctx = { casa, semana, rel, fotos, urls: new Map() };
-  await assinar(ctx, fotos);
+  const ctx = { casa, semana, rel, fotos, urls: new Map(), antes: [] };
+  // fotos do último relatório entregue antes desta semana, para comparar
+  if (!podeEditar) {
+    const ant = E.rels.filter((x) => x.casa_id === casaId && x.semana < semana && x.entregue_em).sort((a, b) => b.semana.localeCompare(a.semana))[0];
+    if (ant) {
+      ctx.antesSemana = ant.semana;
+      ctx.antes = (await todos(() => sb.from('casas_fotos').select('*').eq('relatorio_id', ant.id).order('criado_em'))).filter((f) => !f.apagada_em);
+    }
+  }
+  await assinar(ctx, [...fotos, ...ctx.antes]);
   podeEditar ? formulario(ctx) : verRelatorio(ctx);
 }
 
@@ -567,9 +579,12 @@ function verRelatorio(ctx) {
       ${r.observacoes ? `<p><b>Observações:</b> ${esc(r.observacoes)}</p>` : ''}
       ${r.comentario_gestor ? `<p class="prazo"><span><b>💬 Gestor:</b> ${esc(r.comentario_gestor)}</span></p>` : ''}
     </section>`}
-    ${ctx.fotos.length ? `<section class="cartao"><h2>📷 Fotos (${ctx.fotos.length})</h2>
+    ${ctx.fotos.length ? `<section class="cartao"><div class="linha entre"><h2>📷 Fotos (${ctx.fotos.length})</h2>
+        ${ctx.antes.length ? `<label class="linha peq"><input type="checkbox" id="comparar"> Comparar com ${nomeSemana(ctx.antesSemana)}</label>` : ''}</div>
       ${divisoes(ctx).filter((d) => ctx.fotos.some((f) => f.divisao === d)).map((d) => `<div class="divisao"><h3>${esc(d)}</h3>
-        <div class="fotos">${ctx.fotos.filter((f) => f.divisao === d).map((f) => fotoHTML(ctx, f, false)).join('')}</div></div>`).join('')}
+        <div class="fotos">${ctx.fotos.filter((f) => f.divisao === d).map((f) => fotoHTML(ctx, f, false)).join('')}</div>
+        ${ctx.antes.some((f) => f.divisao === d) ? `<div class="antes" hidden><p class="suave peq">Semana de ${nomeSemana(ctx.antesSemana)}:</p>
+          <div class="fotos">${ctx.antes.filter((f) => f.divisao === d).map((f) => fotoHTML(ctx, f, false)).join('')}</div></div>` : ''}</div>`).join('')}
     </section>` : ''}
     ${r?.entregue_em ? `<section class="cartao"><h2>✅ Respostas</h2><table class="tabela"><tbody>
       ${Object.entries(r.respostas || {}).map(([q, v]) => `<tr><td>${esc(q)}</td><td class="n gr">${esc(v)}</td></tr>`).join('')}
@@ -588,6 +603,7 @@ function verRelatorio(ctx) {
     </div></section>` : ''}`;
   $('#voltar').onclick = voltar;
   ligarVisor(ctx);
+  $('#comparar')?.addEventListener('change', (e) => app().querySelectorAll('.antes').forEach((x) => (x.hidden = !e.target.checked)));
   app().querySelectorAll('[data-sem]').forEach((b) => (b.onclick = () => abrirCasa(ctx.casa.id, b.dataset.sem)));
   $('#gFazer')?.addEventListener('click', () => formulario(ctx));
   const mudar = async (campos, txt) => {
@@ -608,13 +624,13 @@ function verRelatorio(ctx) {
 function ligarVisor(ctx) {
   app().querySelectorAll('[data-foto]').forEach((el) => (el.onclick = (ev) => {
     if (ev.target.closest('[data-apagar]')) return;
-    const lista = ctx.fotos.filter((f) => !f.apagada_em);
+    const lista = [...ctx.fotos, ...(ctx.antes || [])].filter((f) => !f.apagada_em);
     let i = lista.findIndex((f) => f.id === el.dataset.foto);
     const v = $('#visor'), img = v.querySelector('img');
     const mostrar = () => {
       const f = lista[i];
       img.src = ctx.urls.get(f.caminho) || f.local || '';
-      v.querySelector('.visor-legenda').textContent = `${f.divisao} · ${dataHora(f.tirada_em || f.criado_em)} · ${i + 1}/${lista.length}`;
+      v.querySelector('.visor-legenda').textContent = `${f.divisao} · ${dataHora(f.tirada_em || f.criado_em)}${ctx.antes?.includes(f) ? ' · semana anterior' : ''} · ${i + 1}/${lista.length}`;
     };
     v.hidden = false; mostrar();
     v.querySelector('.visor-fechar').onclick = () => (v.hidden = true);
@@ -841,17 +857,37 @@ function editarCasa(c = {}) {
 }
 
 /* ------------------------------------------------------------ gestor: pessoas */
-function ecraPessoas() {
+async function ecraPessoas() {
+  // quem tem os avisos ligados e quando entrou pela última vez
+  const { data: est } = await sb.rpc('casas_estado_pessoas');
+  const estado = new Map((est || []).map((x) => [x.pessoa_id, x]));
+  const passo = (p) => {
+    const e = estado.get(p.id);
+    if (!p.ativo) return '';
+    if (!p.user_id) return p.convite_enviado_em
+      ? `<span class="chip atraso">🔗 link enviado ${new Date(p.convite_enviado_em).toLocaleDateString('pt-PT')} — ainda não abriu</span>`
+      : '<span class="chip falta">por convidar</span>';
+    return `<span class="chip ok">✓ conta criada</span>${e?.avisos ? '<span class="chip ok">🔔 avisos ligados</span>' : '<span class="chip atraso">🔕 avisos desligados</span>'}`;
+  };
+  const porConvidar = E.pessoas.filter((p) => p.ativo && !p.user_id && p.papel === 'encarregado').length;
   app().innerHTML = `
     <section class="linha entre"><div><h1>👷 Pessoas</h1><p class="suave">Encarregados que fotografam as casas, e gestores.</p></div>
-      <button class="b p" type="button" id="novaPessoa">+ Adicionar</button></section>
+      <div class="linha"><button class="b" type="button" id="variasPessoas">+ Vários de uma vez</button><button class="b p" type="button" id="novaPessoa">+ Adicionar</button></div></section>
+    <section class="cartao" style="background:var(--campo)"><h3>Como partilhar com os encarregados</h3>
+      <ol class="regras peq"><li><b>+ Adicionar</b> (ou <b>Vários de uma vez</b>) com o nome e o telemóvel.</li>
+        <li><b>🔗 Enviar link</b> → WhatsApp / SMS / Email. Cada pessoa recebe um link só seu.</li>
+        <li>A pessoa abre o link, escolhe a palavra-passe e fica logo dentro.</li>
+        <li>Atribua-lhe as casas em <b>🏠 Casas</b>.</li></ol>
+      ${porConvidar ? `<p class="peq"><b>${pl(porConvidar, 'encarregado ainda não criou', 'encarregados ainda não criaram')}</b> a conta.</p>` : ''}</section>
     <section class="lista">${E.pessoas.map((p) => {
       const n = E.casas.filter((c) => c.ativa && c.encarregado_id === p.id).length, cu = cumprimento(p.id);
+      const ult = estado.get(p.id)?.ultima_entrada;
       return `<div class="cartao" style="${p.ativo ? '' : 'opacity:.55'}">
         <div class="linha entre"><div><h3>${esc(p.nome)} ${p.papel === 'gestor' ? '<span class="chip curso">gestor</span>' : ''} ${p.ativo ? '' : '<span class="chip">desativado</span>'}</h3>
           <p class="suave peq">${esc(p.email || 'sem email')}${p.telefone ? ' · ' + esc(p.telefone) : ''}</p></div>
-          <div class="linha">${p.user_id ? '<span class="chip ok">tem conta</span>' : '<span class="chip atraso">sem conta</span>'}</div></div>
-        <p class="peq">${pl(n, 'casa', 'casas')}${cu != null ? ` · ${cu}% a tempo nas últimas 8 semanas` : ''}</p>
+          </div>
+        <div class="linha">${passo(p)}</div>
+        <p class="peq">${pl(n, 'casa', 'casas')}${cu != null ? ` · ${cu}% a tempo nas últimas 8 semanas` : ''}${ult ? ` · última entrada ${dataHora(ult)}` : ''}</p>
         <div class="linha">
           <button class="b peq" type="button" data-editar="${p.id}">✏️ Editar</button>
           ${!p.user_id && p.ativo ? `<button class="b peq p" type="button" data-link="${p.id}">🔗 Enviar link</button>` : ''}
@@ -860,6 +896,7 @@ function ecraPessoas() {
         </div></div>`;
     }).join('')}</section>`;
   $('#novaPessoa').onclick = () => editarPessoa();
+  $('#variasPessoas').onclick = adicionarVarias;
   app().querySelectorAll('[data-editar]').forEach((b) => (b.onclick = () => editarPessoa(E.pessoas.find((p) => p.id === b.dataset.editar))));
   app().querySelectorAll('[data-link]').forEach((b) => (b.onclick = () => enviarLink(E.pessoas.find((p) => p.id === b.dataset.link))));
   app().querySelectorAll('[data-lembrar]').forEach((b) => (b.onclick = () => lembrar(b.dataset.lembrar)));
@@ -962,16 +999,70 @@ TODAS AS SEMANAS
 Obrigado!`;
 }
 
-async function enviarLink(p) {
-  let token = p.convite;
-  if (!token) {
+// Garante que a pessoa tem um link de convite e devolve-o
+async function linkConvite(p) {
+  if (!p.convite) {
     const a = new Uint8Array(24); crypto.getRandomValues(a);
-    token = Array.from(a, (x) => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 56]).join('');
+    const token = Array.from(a, (x) => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 56]).join('');
     const { error } = await sb.from('casas_pessoas').update({ convite: token }).eq('id', p.id);
-    if (error) return falhou(error);
+    if (error) throw error;
     p.convite = token;
   }
-  enviarInstrucoes(p, null, mensagemConvite(p, `${location.origin + location.pathname}#convite=${token}`));
+  return `${location.origin + location.pathname}#convite=${p.convite}`;
+}
+async function marcarEnviado(p) {
+  p.convite_enviado_em = new Date().toISOString();
+  await sb.from('casas_pessoas').update({ convite_enviado_em: p.convite_enviado_em }).eq('id', p.id);
+}
+
+async function enviarLink(p) {
+  let link;
+  try { link = await linkConvite(p); } catch (e) { return falhou(e); }
+  enviarInstrucoes(p, null, mensagemConvite(p, link));
+}
+
+// Colar uma lista "Nome, telemóvel" e convidar todos
+function adicionarVarias() {
+  janela(`<form id="fVarias"><h2>Adicionar vários encarregados</h2>
+    <p class="suave">Uma pessoa por linha: <b>Nome, telemóvel</b> (o email é opcional, a seguir: <i>Nome, telemóvel, email</i>).</p>
+    <textarea name="lista" rows="8" placeholder="Rui Costa, 912345678&#10;Ana Silva, 936 111 222, ana@gmail.com" required></textarea>
+    <div class="linha"><button class="b p" type="submit">Adicionar e gerar links</button><button class="b" type="button" data-fechar>Cancelar</button></div></form>`);
+  $('#fVarias').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const linhas = new FormData(ev.target).get('lista').split('\n').map((l) => l.trim()).filter(Boolean);
+    const novas = [], erros = [];
+    for (const l of linhas) {
+      const partes = l.split(/[;,\t]/).map((x) => x.trim()).filter(Boolean);
+      const nome = partes[0], email = partes.find((x) => x.includes('@'))?.toLowerCase() || null;
+      const telefone = partes.slice(1).find((x) => /\d{6,}/.test(x.replace(/\D/g, ''))) || null;
+      if (!nome) continue;
+      const { data, error } = await sb.from('casas_pessoas').insert({ nome, telefone, email, papel: 'encarregado' }).select().single();
+      if (error) { erros.push(`${nome}: ${error.code === '23505' ? 'email já usado' : error.message}`); continue; }
+      try { await linkConvite(data); } catch (e) { erros.push(`${nome}: ${e.message}`); }
+      E.pessoas.push(data); novas.push(data);
+    }
+    listaLinks(novas, erros);
+    render();
+  };
+}
+
+function listaLinks(pessoas, erros = []) {
+  janela(`<div><div><h2>🔗 Enviar os links</h2>
+    <p class="suave">Carregue em WhatsApp em cada pessoa: abre a mensagem já escrita com o link pessoal dela.</p>
+    ${erros.length ? `<p class="problema">${erros.map(esc).join('<br>')}</p>` : ''}
+    <div class="lista">${pessoas.map((p) => `<div class="linha entre" style="border-top:1px solid var(--linha);padding-top:8px">
+      <span><b>${esc(p.nome)}</b><br><span class="suave peq">${esc(p.telefone || p.email || 'sem contacto')}</span></span>
+      <span class="linha"><button class="b peq p" type="button" data-wa1="${p.id}" ${p.telefone ? '' : 'disabled'}>💬 WhatsApp</button>
+        <button class="b peq" type="button" data-mais="${p.id}">Outros…</button></span></div>`).join('') || '<p>Ninguém adicionado.</p>'}</div>
+    <button class="b" type="button" data-fechar>Fechar</button></div></div>`);
+  const achar = (id) => E.pessoas.find((x) => x.id === id);
+  $('#janelaCorpo').querySelectorAll('[data-wa1]').forEach((b) => (b.onclick = async () => {
+    const p = achar(b.dataset.wa1);
+    whatsapp(p.telefone, mensagemConvite(p, await linkConvite(p)));
+    await marcarEnviado(p);
+    b.textContent = '✓ Enviado'; b.classList.remove('p');
+  }));
+  $('#janelaCorpo').querySelectorAll('[data-mais]').forEach((b) => (b.onclick = () => enviarLink(achar(b.dataset.mais))));
 }
 
 function enviarInstrucoes(p, senha = null, texto = null) {
@@ -999,6 +1090,7 @@ function enviarInstrucoes(p, senha = null, texto = null) {
     });
   };
   $('#txtInstr').oninput = atualizar;
+  if (texto && !p.user_id) $('#janelaCorpo').querySelectorAll('a.b, #copiarInstr').forEach((a) => a.addEventListener('click', () => marcarEnviado(p)));
   $('#copiarInstr').onclick = async () => {
     try { await navigator.clipboard.writeText($('#txtInstr').value); aviso('Mensagem copiada.'); } catch (e) { $('#txtInstr').select(); }
   };

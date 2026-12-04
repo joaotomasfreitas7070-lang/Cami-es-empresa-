@@ -1,5 +1,5 @@
 // Casas das Obras — guarda o site no telemóvel e recebe os avisos (Web Push).
-const CACHE = 'casas-v1';
+const CACHE = 'casas-v2';
 const FICHEIROS = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'img/icon-192.png', 'img/apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js'];
