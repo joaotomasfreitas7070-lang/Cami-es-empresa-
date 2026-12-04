@@ -598,3 +598,29 @@ textarea:focus { outline: 2px solid var(--marca); outline-offset: 1px; border-co
 .item.mensagem.nova { border-left: 4px solid var(--marca); }
 .item.mensagem.urgente { border-left: 4px solid var(--vermelho); }
 .item.mensagem .para { color: var(--suave); font-size: .82rem; margin-top: 6px; }
+
+/* Ponto */
+#painelPonto .ponto-card { margin-bottom: 12px; }
+.ponto-card .ponto-estado { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 12px; }
+.ponto-card .ponto-estado b { font-size: 1.1rem; }
+.ponto-card .ponto-estado small { color: var(--suave); }
+.ponto-card .ponto-estado.trabalho b { color: var(--verde); }
+.ponto-botoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; }
+.botao-ponto { padding: 16px 10px; font-size: 1.08rem; font-weight: 800; border-radius: 14px; }
+.botao-ponto.ok { background: var(--verde); border-color: var(--verde); color: #fff; }
+.botao-ponto.perigo { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+.botao-ponto:disabled { opacity: .6; }
+.ponto-marcas { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: .88rem; color: var(--suave); font-variant-numeric: tabular-nums; }
+.ponto-marcas i { font-style: normal; color: var(--vermelho); font-size: .78rem; }
+.ponto-marcas.mini { margin-top: 4px; font-size: .78rem; gap: 2px 8px; }
+.ponto-marcas a { text-decoration: none; }
+.ponto-nota { font-size: .76rem; margin-top: 8px; }
+.ponto-equipa { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borda); font-size: .9rem; }
+.ponto-tabela td { vertical-align: top; }
+.mini-x { font-size: .7rem; padding: 0 2px; }
+.formulario.sem-caixa { border: 0; padding: 0; background: none; box-shadow: none; }
+.lista-avisos { display: flex; flex-direction: column; gap: 8px; }
+.lista-avisos .aviso-item { cursor: pointer; }
+.lista-avisos .aviso-item.ok { border-left-color: var(--borda); }
+#procPonto { margin-top: 10px; }
+.ponto-rh .bloco .l { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--borda); }

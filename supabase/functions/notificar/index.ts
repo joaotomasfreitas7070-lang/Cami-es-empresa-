@@ -136,6 +136,23 @@ async function registo(ev: any) {
       }
       return 0;
     }
+    case 'ponto': {
+      // só os pedidos de correção (esqueceu-se de marcar)
+      if (!d.correcao) return 0;
+      const ACOES: Record<string, string> = { entrada: 'entrada', pausa: 'pausa', retoma: 'regresso da pausa', saida: 'saída' };
+      const quando = new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(d.em));
+      if (ev.op === 'INSERT' && d.estado === 'Pendente') {
+        return enviar(semAutor(eq.com('ponto_gerir')), {
+          titulo: '⏱️ Correção do ponto por aprovar',
+          corpo: `${d.nome || eq.nome(autor)}: ${ACOES[d.acao] || d.acao} a ${quando} — ${d.motivo || ''}`, tag: 'ponto-' + ev.id });
+      }
+      if (ev.op === 'UPDATE' && ev.antes === 'Pendente' && ['Aprovado', 'Recusado'].includes(d.estado)) {
+        return enviar([d.userId], {
+          titulo: d.estado === 'Aprovado' ? '✅ Correção do ponto aprovada' : '✕ Correção do ponto recusada',
+          corpo: `${ACOES[d.acao] || d.acao} a ${quando}${d.respostaRH ? ' — ' + d.respostaRH : ''}`, tag: 'ponto-' + ev.id });
+      }
+      return 0;
+    }
     case 'mensagens':
       // mensagem do RH para várias pessoas (só quando é enviada)
       if (ev.op === 'INSERT') {
