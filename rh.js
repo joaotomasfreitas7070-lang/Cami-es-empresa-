@@ -359,7 +359,7 @@ const Escalas = {
     lista.forEach((o) => {
       if (o.id === t.id || !this.sobrepoe(o, t)) return;
       if (o.membroId === t.membroId) out.push(`${this.nome(t)} já tem turno ${o.inicio}–${o.fim}`);
-      else if (t.carrinhaId && o.carrinhaId === t.carrinhaId) out.push(`a carrinha já está com ${this.nome(o)} (${o.inicio}–${o.fim})`);
+      else if (t.carrinhaId && o.carrinhaId === t.carrinhaId) out.push(`o camião já está com ${this.nome(o)} (${o.inicio}–${o.fim})`);
     });
     return out;
   },
@@ -445,8 +445,9 @@ const Clientes = {
   stats(nome) {
     const k = this.chave(nome);
     const vs = dados.viagens.filter((v) => this.chave(v.cliente) === k).sort(porDataDesc);
-    const kc = vs.reduce((s, v) => s + N(v.kmCarregado), 0), fat = vs.reduce((s, v) => s + N(v.receita), 0);
-    return { vs, n: vs.length, fat, porCobrar: vs.reduce((s, v) => s + porCobrarViagem(v), 0), ultima: vs[0]?.data, precoMedio: kc ? fat / kc : null };
+    const m = { h: 0, rh: 0, kp: 0, rk: 0 }; vs.forEach((v) => somarPreco(m, v));
+    const fat = vs.reduce((s, v) => s + N(v.receita), 0);
+    return { vs, n: vs.length, fat, porCobrar: vs.reduce((s, v) => s + porCobrarViagem(v), 0), ultima: vs[0]?.data, precoMedio: m.h || m.kp ? precoMedioTxt(m) : null };
   },
   desenhar() {
     const precos = pode('precos'), gere = pode('clientes');
@@ -456,7 +457,7 @@ const Clientes = {
     $('#listaClientes').innerHTML = lista.length ? lista.map(({ c, s }) => `<div class="item cliente"><div class="info">
         <div class="titulo">${esc(c.nome)}</div>
         <div class="sub">${[c.nif && 'NIF ' + esc(c.nif), c.contacto && esc(c.contacto), c.prazo != null && c.prazo !== '' ? `paga a ${N(c.prazo)} dias` : ''].filter(Boolean).join(' · ')}</div>
-        <div class="sub">${s.n} viage${s.n === 1 ? 'm' : 'ns'}${s.ultima ? ' · última ' + dataPT(s.ultima) : ''}${precos && s.precoMedio ? ` · média ${euro(s.precoMedio)}/km` : ''}${precos && c.precoHabitual ? ` · habitual ${euro(c.precoHabitual)}/km` : ''}</div>
+        <div class="sub">${s.n} viage${s.n === 1 ? 'm' : 'ns'}${s.ultima ? ' · última ' + dataPT(s.ultima) : ''}${precos && s.precoMedio ? ` · média ${s.precoMedio}` : ''}${precos && c.precoHabitual ? ` · habitual ${euro(c.precoHabitual)}/km` : ''}${precos && c.precoHora ? ` · ${euro(c.precoHora)}/h` : ''}</div>
         ${precos && s.porCobrar ? `<div class="sub"><span class="badge mau">Por cobrar ${euro(s.porCobrar)}</span></div>` : ''}
         <div class="botoes mini-botoes">
           ${c.telefone ? `<a class="mini botao-link" href="tel:${esc(c.telefone.replace(/\s/g, ''))}">📞 Ligar</a>` : ''}
@@ -527,7 +528,7 @@ const Relatorios = {
         ${t.outrasDespesas ? linha('Outras despesas', euro(t.outrasDespesas)) : ''}${linha('Custos fixos', euro(t.fixos))}
         ${t.salarios ? linha('Salários da equipa (custo empresa)', euro(t.salarios)) : ''}${linha('Reserva de manutenção', euro(t.reserva))}
         ${linha('LUCRO', euro(t.lucro), 'forte')}</div><div>
-        ${linha('Km percorridos', num(t.km) + ' km')}${linha('Km em vazio', pct(t.pctVazio))}${linha('Preço médio', t.precoKm ? euro(t.precoKm) + '/km' : '—')}
+        ${linha('Km percorridos', num(t.km) + ' km')}${linha('Km em vazio', pct(t.pctVazio))}${linha('Preço médio', precoMedioTxt(t))}
         ${linha('Média de gasóleo', t.media ? num(t.media, 1) + ' L/100km' : '—')}${linha('Faturas por cobrar', euro(t.porCobrar))}
         ${linha('Manutenção paga', euro(t.manutencaoPaga))}</div></div>
       <h2>Por cliente</h2><table><tr><th>Cliente</th><th>Viagens</th><th>Km</th><th>Faturado</th><th>Por cobrar</th></tr>
@@ -536,9 +537,9 @@ const Relatorios = {
         ${vs.map((v) => { const c = calcViagem(v); return `<tr><td>${dataPT(v.data)} · ${esc(v.origem || '?')} → ${esc(v.destino || '?')}${v.cliente ? ' · ' + esc(v.cliente) : ''}</td>
           <td>${num(c.kmTotal)}</td><td>${euro(v.receita)}</td><td>${euro(c.gastos)}</td><td>${euro(c.lucro)}</td><td>${esc(v.fatura || '')}</td><td>${esc(v.estado || 'Pendente')}</td></tr>`; }).join('')}
         <tr class="t"><td>Total</td><td>${num(t.km)}</td><td>${euro(t.receita)}</td><td></td><td></td><td></td><td></td></tr></table>
-      ${ds.length ? `<h2>Despesas</h2><table><tr><th>Data · categoria · descrição</th><th>Carrinha</th><th>Valor</th></tr>
+      ${ds.length ? `<h2>Despesas</h2><table><tr><th>Data · categoria · descrição</th><th>Camião</th><th>Valor</th></tr>
         ${ds.map((d) => `<tr><td>${dataPT(d.data)} · ${esc(d.categoria)}${d.descricao ? ' · ' + esc(d.descricao) : ''}</td><td>${esc((nomeCarrinha(d.carrinhaId) || 'Geral').split(' · ')[0])}</td><td>${euro(d.valor)}</td></tr>`).join('')}</table>` : ''}
-      ${ab.length ? `<h2>Gasóleo</h2><table><tr><th>Carrinha</th><th>Abastecimentos</th><th>Litros</th><th>Valor</th></tr>
+      ${ab.length ? `<h2>Gasóleo</h2><table><tr><th>Camião</th><th>Abastecimentos</th><th>Litros</th><th>Valor</th></tr>
         ${dados.carrinhas.map((c) => { const l = ab.filter((a) => a.carrinhaId === c.id); return l.length ? `<tr><td>${esc(c.matricula)}</td><td>${l.length}</td><td>${num(l.reduce((s, a) => s + N(a.litros), 0), 1)}</td><td>${euro(l.reduce((s, a) => s + N(a.valor), 0))}</td></tr>` : ''; }).join('')}</table>` : ''}
       ${procs.length ? `<h2>Salários</h2>${this.tabelaSalarios(procs)}` : ''}
       <h2>Custos fixos (mensais)</h2><table><tr><th>Item</th><th>Periodicidade</th><th>€/mês</th></tr>
@@ -942,7 +943,7 @@ ligarFormulario('#formClientes', 'clientes', (f, editId) => {
     dados.viagens.forEach((v) => { if (Clientes.chave(v.cliente) === Clientes.chave(antigo.nome) && podeEditar('viagens', v)) v.cliente = nome; });
   }
   return { nome, nif: f.nif.trim(), contacto: f.contacto.trim(), telefone: f.telefone.trim(), email: f.email.trim(), morada: f.morada.trim(),
-    prazo: f.prazo === '' ? 30 : N(f.prazo), precoHabitual: f.precoHabitual === '' ? null : N(f.precoHabitual), notas: f.notas.trim() };
+    prazo: f.prazo === '' ? 30 : N(f.prazo), precoHabitual: f.precoHabitual === '' ? null : N(f.precoHabitual), precoHora: f.precoHora === '' ? null : N(f.precoHora), notas: f.notas.trim() };
 }, '🏢 Cliente guardado');
 
 FORMS.escalas = $('#formEscalas');

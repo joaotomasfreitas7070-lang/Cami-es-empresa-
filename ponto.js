@@ -307,7 +307,7 @@ const Ponto = {
     if (atual) sel.value = atual;
     const b = this.base();
     $('#pontoBaseInfo').innerHTML = b ? `Base guardada <a href="https://maps.google.com/?q=${b.lat},${b.lng}" target="_blank" rel="noopener">📍 ver no mapa</a> · avisa quando a entrada/saída é a mais de ${num(N(b.raio) || 2, 1)} km.`
-      : 'Ainda não há base. Vá ao armazém (ou à garagem das carrinhas) e toque no botão.';
+      : 'Ainda não há base. Vá ao armazém (ou à garagem dos camiões) e toque no botão.';
   },
   pdf(uid) {
     const p = Equipa.membros.find((x) => x.user_id === uid) || Equipa.eu, m = this.mesEscolhido(), t = this.mesDe(uid, p, m);

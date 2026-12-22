@@ -624,3 +624,11 @@ textarea:focus { outline: 2px solid var(--marca); outline-offset: 1px; border-co
 .lista-avisos .aviso-item.ok { border-left-color: var(--borda); }
 #procPonto { margin-top: 10px; }
 .ponto-rh .bloco .l { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--borda); }
+
+/* ============ Camião grua: serviços por tempo ============ */
+#blocoPrecos .seletor { grid-template-columns: repeat(6, 1fr); }
+#blocoPrecos .seletor label { grid-column: span 2; }
+#blocoPrecos .seletor label:nth-child(n+4) { grid-column: span 3; }
+.aviso-peso { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; font-size: .9rem; color: var(--vermelho);
+  border: 1px solid var(--vermelho); background: var(--cartao-2); }
+#btnValoresCamiao { width: 100%; margin-top: 12px; }

@@ -1,6 +1,6 @@
 // Supabase Edge Function "notificar" — Transportes Freitas
 // Envia notificações para os telemóveis (Web Push) e cria/apaga as contas dos funcionários (RH).
-//  • Chamada pela base de dados quando há pedidos de férias, problemas nas carrinhas,
+//  • Chamada pela base de dados quando há pedidos de férias, problemas nos camiões,
 //    recibos fechados e turnos novos (com o segredo guardado em push_config).
 //  • Chamada todos os dias às 07:30 (pg_cron) para o resumo diário.
 //  • Chamada pelo site para obter a chave pública e enviar uma notificação de teste.
@@ -16,7 +16,8 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const DOCS: [string, string][] = [['seguro', 'Seguro'], ['inspecao', 'Inspeção'], ['iuc', 'IUC']];
+const DOCS: [string, string][] = [['seguro', 'Seguro'], ['inspecao', 'Inspeção'], ['iuc', 'IUC'],
+  ['inspecaoGrua', 'Inspeção da grua'], ['tacografo', 'Tacógrafo'], ['alvara', 'Alvará / licença']];
 
 const dataPT = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
 const nomeMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
@@ -107,7 +108,7 @@ async function registo(ev: any) {
       const na = van?.m ? ' na ' + van.m : '';
       if (ev.op === 'INSERT') {
         return enviar(semAutor(eq.com('ocorrencias_gerir', 'carrinhas_gerir')), {
-          titulo: `${d.urgencia === 'alta' ? '🔴 Carrinha parada' : '🔧 Problema'}${na}`,
+          titulo: `${d.urgencia === 'alta' ? '🔴 Camião parado' : '🔧 Problema'}${na}`,
           corpo: `${d.tipo}: ${d.descricao} (${eq.nome(autor)})`, urgente: d.urgencia === 'alta', tag: 'oc-' + ev.id });
       }
       if (ev.op === 'UPDATE' && ev.antes !== 'Resolvido' && d.estado === 'Resolvido') {
@@ -209,7 +210,7 @@ async function diario() {
           if (!d[campo]) continue;
           const dias = diasEntre(hoje, d[campo]);
           if ([30, 7, 1, 0].includes(dias) || dias === -1) {
-            juntar(eq.com('carrinhas_gerir'), `🚐 ${d.matricula}: ${nome} ${dias === 0 ? 'termina hoje' : dias < 0 ? 'expirou ontem' : `termina em ${dias} dia${dias > 1 ? 's' : ''}`}`);
+            juntar(eq.com('carrinhas_gerir'), `🚛 ${d.matricula}: ${nome} ${dias === 0 ? 'termina hoje' : dias < 0 ? 'expirou ontem' : `termina em ${dias} dia${dias > 1 ? 's' : ''}`}`);
           }
         }
       }
@@ -230,7 +231,7 @@ async function diario() {
     }
     if (porFazer) juntar(eq.com('guias_fazer'), `📄 ${porFazer} guia${porFazer > 1 ? 's' : ''} por fazer para hoje/amanhã`);
     if (pendentes) juntar(eq.com('ferias_aprovar'), `🏖️ ${pendentes} pedido${pendentes > 1 ? 's' : ''} de férias por aprovar`);
-    if (abertos) juntar(eq.com('ocorrencias_gerir'), paradas ? `🔴 ${paradas} carrinha${paradas > 1 ? 's' : ''} parada${paradas > 1 ? 's' : ''} · ${abertos} problema${abertos > 1 ? 's' : ''} por resolver` : `🔧 ${abertos} problema${abertos > 1 ? 's' : ''} por resolver`);
+    if (abertos) juntar(eq.com('ocorrencias_gerir'), paradas ? `🔴 ${paradas} ${paradas > 1 ? 'camiões' : 'camião'} parado${paradas > 1 ? 's' : ''} · ${abertos} problema${abertos > 1 ? 's' : ''} por resolver` : `🔧 ${abertos} problema${abertos > 1 ? 's' : ''} por resolver`);
 
     for (const [u, l] of linhas) {
       total += await enviar([u], l.length === 1

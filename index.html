@@ -135,7 +135,7 @@
       <div class="cartoes">
         <div class="cartao"><small>Km (vazio)</small><strong id="totKm">0</strong></div>
         <div class="cartao"><small>Média gasóleo</small><strong id="totMedia">—</strong></div>
-        <div class="cartao"><small>€ / km carregado</small><strong id="totPrecoKm">—</strong></div>
+        <div class="cartao"><small id="rotPreco">€ / hora</small><strong id="totPrecoKm">—</strong></div>
       </div>
 
       <div id="metaMes" class="meta-mes" hidden></div>
@@ -151,7 +151,7 @@
       </div>
 
       <div id="blocoCarrinhas">
-        <h2>Por carrinha</h2>
+        <h2>Por camião</h2>
         <div id="listaPainel" class="lista"></div>
       </div>
 
@@ -201,23 +201,45 @@
         <p class="ajuda dica-guia" id="viagemDaGuia" hidden></p>
         <div class="grid2">
           <label>Data<input type="date" name="data" required></label>
-          <label>Carrinha<select name="carrinhaId" class="selCarrinha semCarrinha"></select></label>
+          <label>Camião<select name="carrinhaId" class="selCarrinha semCarrinha"></select></label>
         </div>
         <label>Cliente<input type="text" name="cliente" placeholder="nome do cliente" list="sugClientes"></label>
         <div class="grid2">
-          <label>Origem (carga)<input type="text" name="origem" placeholder="ex: Vila Real" list="sugLocais"></label>
-          <label>Destino (descarga)<input type="text" name="destino" placeholder="ex: Lisboa" list="sugLocais"></label>
+          <label>Origem (carga)<input type="text" name="origem" placeholder="ex: Penafiel" list="sugLocais"></label>
+          <label>Obra (descarga)<input type="text" name="destino" placeholder="ex: obra em Amarante" list="sugLocais"></label>
         </div>
         <div class="grid2">
           <label>Km carregado<input type="number" name="kmCarregado" min="0" step="1" inputmode="numeric"></label>
           <label>Km em vazio<input type="number" name="kmVazio" min="0" step="1" inputmode="numeric"></label>
         </div>
+        <div class="grid3">
+          <label>Material<select name="material"><option value="">—</option><option>Paletes</option><option>Areia / brita</option><option>Ferro</option><option>Big bags</option><option>Blocos / betão</option><option>Outro</option></select></label>
+          <label>Peso (toneladas)<input type="number" name="peso" min="0" step="0.1" inputmode="decimal"></label>
+          <label>Descarga<select name="descarga"><option value="">—</option><option>Grua</option><option>Basculamento</option><option>Cliente descarrega</option></select></label>
+        </div>
+        <p class="aviso-peso" id="avisoPeso" hidden></p>
+        <label>Horas de serviço (da saída da base ao fim da descarga)<input type="number" name="horas" min="0" step="0.25" inputmode="decimal" placeholder="ex: 3"></label>
         <div id="blocoPrecos" data-perm="precos">
         <div class="seletor" role="radiogroup" aria-label="Como cobra a viagem">
-          <label><input type="radio" name="tipoPreco" value="km" checked><span>Preço por km</span></label>
-          <label><input type="radio" name="tipoPreco" value="fechado"><span>Valor acordado</span></label>
+          <label><input type="radio" name="tipoPreco" value="hora" checked><span>À hora</span></label>
+          <label><input type="radio" name="tipoPreco" value="meio"><span>Meio-dia</span></label>
+          <label><input type="radio" name="tipoPreco" value="dia"><span>Dia</span></label>
+          <label><input type="radio" name="tipoPreco" value="fechado"><span>Acordado</span></label>
+          <label><input type="radio" name="tipoPreco" value="km"><span>Por km</span></label>
         </div>
-        <label id="campoPrecoKm">Preço por km carregado (€)<input type="number" name="precoKm" min="0" step="0.001" inputmode="decimal" placeholder="ex: 0,80"></label>
+        <div id="blocoTempo">
+          <div class="grid2">
+            <label id="campoServico">Serviço<select name="servico"><option value="regular">Regular</option><option value="pontual">Pontual</option></select></label>
+            <label id="campoPrecoHora">Preço por hora (€)<input type="number" name="precoHora" min="0" step="0.01" inputmode="decimal"></label>
+          </div>
+          <label id="campoPrecoBloco" hidden>Preço do serviço (€)<input type="number" name="precoBloco" min="0" step="0.01" inputmode="decimal"></label>
+          <div class="grid2">
+            <label><span id="rotKmExtra">Km a cobrar</span><input type="number" name="kmExtra" min="0" step="1" inputmode="numeric"></label>
+            <label>Preço por km extra (€)<input type="number" name="precoKmExtra" min="0" step="0.01" inputmode="decimal"></label>
+          </div>
+          <p class="ajuda">Deixe os preços em branco para usar a tabela (⚙️ Mais → Parâmetros).</p>
+        </div>
+        <label id="campoPrecoKm" hidden>Preço por km carregado (€)<input type="number" name="precoKm" min="0" step="0.001" inputmode="decimal" placeholder="ex: 0,80"></label>
         <label id="campoReceita" hidden>Valor acordado da viagem (€)<input type="number" name="receita" min="0" step="0.01" inputmode="decimal" placeholder="ex: 350"></label>
         <p class="info-receita" id="infoReceita"></p>
         </div>
@@ -240,7 +262,7 @@
         <div class="caixa-anexos">
           <div class="grid2">
             <label>📎 Outros documentos
-              <select name="tipoDoc"><option>CMR</option><option>Contrato de transporte</option><option>Guia</option><option>Comprovativo de entrega</option><option>Outro</option></select>
+              <select name="tipoDoc"><option>Guia</option><option>Comprovativo de entrega</option><option>CMR</option><option>Contrato de transporte</option><option>Outro</option></select>
             </label>
             <label>Ficheiros (PDF ou fotos)<input type="file" name="anexoFiles" accept="application/pdf,image/*" multiple></label>
           </div>
@@ -250,7 +272,7 @@
 
         <div data-perm="precos">
         <div id="previewViagem" class="preview"></div>
-        <p class="ajuda">O gasóleo de cada viagem é estimado pelos km e pela média real das suas carrinhas (ou pelos Parâmetros).
+        <p class="ajuda">O gasóleo de cada viagem é estimado pelos km e pela média real dos seus camiões (ou pelos Parâmetros).
           Também pode usar este formulário para ver se uma carga compensa antes de a aceitar.</p>
         </div>
         <button type="submit" class="principal">Guardar viagem</button>
@@ -267,7 +289,7 @@
             <button type="button" class="chip" data-f="cobrar" data-perm="precos">⏳ Por cobrar</button>
             <button type="button" class="chip" data-f="pagas" data-perm="precos">✓ Pagas</button>
           </div>
-          <select id="filtroCarrinhaViagens" aria-label="Carrinha"><option value="">Todas as carrinhas</option></select>
+          <select id="filtroCarrinhaViagens" aria-label="Camião"><option value="">Todos os camiões</option></select>
         </div>
       </div>
       <p class="resumo-filtro" id="resumoViagens" hidden></p>
@@ -294,10 +316,11 @@
           <label>Morada<input type="text" name="morada"></label>
           <div class="grid2">
             <label>Prazo de pagamento (dias)<input type="number" name="prazo" min="0" step="1" value="30" inputmode="numeric"></label>
-            <label>Preço habitual (€/km)<input type="number" name="precoHabitual" min="0" step="0.001" inputmode="decimal"></label>
+            <label>Preço à hora (€)<input type="number" name="precoHora" min="0" step="0.01" inputmode="decimal" placeholder="ex: 65"></label>
           </div>
+          <label>Preço habitual (€/km), só se cobrar ao km<input type="number" name="precoHabitual" min="0" step="0.001" inputmode="decimal"></label>
           <label>Notas<input type="text" name="notas"></label>
-          <p class="ajuda">Com preço habitual, ao escolher este cliente numa viagem o preço por km é preenchido sozinho.</p>
+          <p class="ajuda">Ao escolher este cliente numa viagem regular, é usado o preço à hora daqui. Em branco, usa a tabela.</p>
           <button type="submit" class="principal">Guardar cliente</button>
           <button type="button" class="cancelar" hidden>Cancelar edição</button>
         </form>
@@ -310,7 +333,7 @@
         <h2 class="tituloForm" data-novo="Novo abastecimento">Novo abastecimento</h2>
         <div class="grid2">
           <label>Data<input type="date" name="data" required></label>
-          <label>Carrinha<select name="carrinhaId" class="selCarrinha" required></select></label>
+          <label>Camião<select name="carrinhaId" class="selCarrinha" required></select></label>
         </div>
         <label>Km no conta-quilómetros<input type="number" name="km" min="0" step="1" inputmode="numeric" required></label>
         <div class="grid2">
@@ -347,7 +370,7 @@
         </label>
         <div class="grid2">
           <label>Data<input type="date" name="data" required></label>
-          <label>Carrinha<select name="carrinhaId" class="selCarrinha comGeral"></select></label>
+          <label>Camião<select name="carrinhaId" class="selCarrinha comGeral"></select></label>
         </div>
         <label>Valor (€)<input type="number" name="valor" min="0" step="0.01" inputmode="decimal" required></label>
         <label>Descrição<input type="text" name="descricao" placeholder="ex: troca de óleo e filtros"></label>
@@ -366,7 +389,7 @@
       <div id="equipaInativa">
         <h2>👥 Equipa</h2>
         <div class="caixa" id="equipaSemConta">
-          <p>Para pedir férias, reportar problemas nas carrinhas e trabalhar em equipa, entre primeiro na sua conta em <b>⚙️ Mais → Guardar na internet</b>.</p>
+          <p>Para pedir férias, reportar problemas nos camiões e trabalhar em equipa, entre primeiro na sua conta em <b>⚙️ Mais → Guardar na internet</b>.</p>
         </div>
         <div class="caixa" id="equipaSemEmpresa" hidden>
           <p><b>Esta conta ainda não pertence a nenhuma empresa.</b></p>
@@ -488,11 +511,11 @@
         </div>
 
         <div class="sub-painel" data-sub-painel="problemas">
-        <h2>⚠️ Reportar problema na carrinha</h2>
+        <h2>⚠️ Reportar problema no camião</h2>
         <form id="formOcorrencias" class="formulario">
           <h3 class="tituloForm" data-novo="O que se passa?">O que se passa?</h3>
           <div class="grid2">
-            <label>Carrinha<select name="carrinhaId" class="selCarrinha" required></select></label>
+            <label>Camião<select name="carrinhaId" class="selCarrinha" required></select></label>
             <label>Tipo
               <select name="tipo">
                 <option>Avaria mecânica</option><option>Luz de aviso no painel</option><option>Pneu</option>
@@ -505,7 +528,7 @@
             <select name="urgencia">
               <option value="baixa">🟢 Posso continuar a trabalhar</option>
               <option value="media">🟠 Precisa de ver em breve</option>
-              <option value="alta">🔴 Carrinha parada / perigoso</option>
+              <option value="alta">🔴 Camião parado / perigoso</option>
             </select>
           </label>
           <label>Descreva o problema<input type="text" name="descricao" required placeholder="ex: luz do motor acesa desde Coimbra"></label>
@@ -517,7 +540,7 @@
           <button type="button" class="cancelar" hidden>Cancelar edição</button>
         </form>
 
-        <h2>🔧 Problemas das carrinhas</h2>
+        <h2>🔧 Problemas dos camiões</h2>
         <div class="filtros" id="filtroOcorrencias">
           <button type="button" class="chip ativo" data-f="abertos">Por resolver</button>
           <button type="button" class="chip" data-f="todos">Todos</button>
@@ -534,14 +557,14 @@
             <label>Dia da carga<input type="date" name="data" required></label>
             <label id="rotCondutorGuia">Condutor<select name="membroId" id="selCondutorGuia"></select></label>
           </div>
-          <label>Carga<input type="text" name="carga" required placeholder="ex: 12 paletes de azulejo"></label>
+          <label>Carga<input type="text" name="carga" required placeholder="ex: 10 paletes de tijolo"></label>
           <div class="grid2">
-            <label>Quantidade / peso<input type="text" name="quantidade" placeholder="ex: 3 500 kg"></label>
-            <label>Carrinha<select name="carrinhaId" class="selCarrinha semCarrinha"></select></label>
+            <label>Quantidade / peso<input type="text" name="quantidade" placeholder="ex: 10 000 kg"></label>
+            <label>Camião<select name="carrinhaId" class="selCarrinha semCarrinha"></select></label>
           </div>
           <div class="grid2">
-            <label>Local de carga<input type="text" name="origem" required placeholder="ex: Vila Real" list="sugLocais"></label>
-            <label>Destino<input type="text" name="destino" placeholder="ex: Lisboa" list="sugLocais"></label>
+            <label>Local de carga<input type="text" name="origem" required placeholder="ex: Penafiel" list="sugLocais"></label>
+            <label>Destino<input type="text" name="destino" placeholder="ex: obra em Amarante" list="sugLocais"></label>
           </div>
           <div class="grid2">
             <label>Cliente<input type="text" name="cliente" list="sugClientes"></label>
@@ -614,7 +637,7 @@
             <h3 class="tituloForm" data-novo="Marcar turno">Marcar turno</h3>
             <div class="grid2">
               <label>Pessoa<select name="membroId" id="selPessoaEscala" required></select></label>
-              <label>Carrinha<select name="carrinhaId" class="selCarrinha semCarrinha"></select></label>
+              <label>Camião<select name="carrinhaId" class="selCarrinha semCarrinha"></select></label>
             </div>
             <div class="grid3">
               <label>Dia<input type="date" name="data" required></label>
@@ -631,7 +654,7 @@
               </label>
               <label>Até<input type="date" name="ate"></label>
             </div>
-            <p class="ajuda">O site avisa se a pessoa estiver de férias, já tiver turno nessas horas, ou se a carrinha já estiver dada a outra pessoa.</p>
+            <p class="ajuda">O site avisa se a pessoa estiver de férias, já tiver turno nessas horas, ou se o camião já estiver dado a outra pessoa.</p>
             <button type="submit" class="principal">Guardar turno</button>
             <button type="button" class="cancelar" hidden>Cancelar edição</button>
           </form>
@@ -709,7 +732,7 @@
           <div class="caixa">
             <label>Papel<select id="selPapelPermissoes"></select></label>
             <div id="listaPermissoes" class="permissoes"></div>
-            <p class="ajuda">Todas as pessoas podem sempre: pedir férias, reportar problemas, ver as carrinhas, a equipa, as escalas e os seus recibos. O Patrão pode tudo.</p>
+            <p class="ajuda">Todas as pessoas podem sempre: pedir férias, reportar problemas, ver os camiões, a equipa, as escalas e os seus recibos. O Patrão pode tudo.</p>
           </div>
         </div>
         </div>
@@ -944,18 +967,24 @@
         </div>
       </div>
 
-      <h2>🚐 Carrinhas</h2>
-      <p class="ajuda" data-sem-perm="carrinhas_gerir" hidden>Só a logística ou o mecânico podem alterar as carrinhas.</p>
+      <h2>🚛 Camiões</h2>
+      <p class="ajuda" data-sem-perm="carrinhas_gerir" hidden>Só a logística ou o mecânico podem alterar os camiões.</p>
       <div id="listaCarrinhas" class="lista espaco"></div>
       <form id="formCarrinhas" class="formulario" data-perm="carrinhas_gerir">
-        <h3 class="tituloForm" data-novo="Adicionar carrinha">Adicionar carrinha</h3>
+        <h3 class="tituloForm" data-novo="Adicionar camião">Adicionar camião</h3>
         <div class="grid2">
           <label>Matrícula<input type="text" name="matricula" required placeholder="AA-00-AA" autocapitalize="characters"></label>
           <label>Modelo<input type="text" name="modelo" list="sugModelos" placeholder="escolha ou escreva"></label>
         </div>
         <datalist id="sugModelos">
-          <option value="Citroën Berlingo Van XL"><option value="Peugeot Partner Long">
+          <option value="Volvo FE 6x2 com grua"><option value="Volvo FM 6x2 com grua"><option value="Volvo FMX 6x4 com grua">
         </datalist>
+        <div class="grid3">
+          <label>Caixa<select name="caixa"><option value="">—</option><option>Basculante</option><option>Fixa</option></select></label>
+          <label>Carga útil (t)<input type="number" name="cargaUtil" min="0" step="0.1" inputmode="decimal" placeholder="do livrete"></label>
+          <label>Alcance da grua (m)<input type="number" name="alcanceGrua" min="0" step="0.1" inputmode="decimal"></label>
+        </div>
+        <p class="ajuda">Com a carga útil preenchida, o site avisa quando uma carga pesa demais.</p>
         <p class="ajuda">Datas e revisão (opcional): o painel avisa 30 dias antes de terminar e 1 500 km antes da revisão.</p>
         <div class="grid2">
           <label>Seguro válido até<input type="date" name="seguro"></label>
@@ -965,7 +994,12 @@
           <label>IUC pagar até<input type="date" name="iuc"></label>
           <label>Próxima revisão aos (km)<input type="number" name="revisaoKm" min="0" step="1" inputmode="numeric"></label>
         </div>
-        <button type="submit" class="principal">Guardar carrinha</button>
+        <div class="grid3">
+          <label>Inspeção da grua até<input type="date" name="inspecaoGrua"></label>
+          <label>Tacógrafo até<input type="date" name="tacografo"></label>
+          <label>Alvará / licença até<input type="date" name="alvara"></label>
+        </div>
+        <button type="submit" class="principal">Guardar camião</button>
         <button type="button" class="cancelar" hidden>Cancelar edição</button>
       </form>
 
@@ -980,6 +1014,23 @@
 
       <h2>🎯 Parâmetros</h2>
       <form id="formParametros" class="formulario">
+        <h3>🏗️ Tabela de preços do camião grua (sem IVA)</h3>
+        <div class="grid3">
+          <label>Hora, regular (€)<input type="number" name="precoHoraRegular" step="0.01" inputmode="decimal"></label>
+          <label>Hora, pontual (€)<input type="number" name="precoHoraPontual" step="0.01" inputmode="decimal"></label>
+          <label>Mínimo pontual (h)<input type="number" name="minHoras" step="0.5" inputmode="decimal"></label>
+        </div>
+        <div class="grid3">
+          <label>Meio-dia, 4 h (€)<input type="number" name="precoMeioDia" step="0.01" inputmode="decimal"></label>
+          <label>Dia, 8 h (€)<input type="number" name="precoDia" step="0.01" inputmode="decimal"></label>
+          <label>Objetivo (€/hora)<input type="number" name="objetivoHora" step="0.01" inputmode="decimal"></label>
+        </div>
+        <div class="grid2">
+          <label>Km incluídos<input type="number" name="kmIncluidos" step="1" inputmode="numeric"></label>
+          <label>Preço por km extra (€)<input type="number" name="precoKmExtra" step="0.01" inputmode="decimal"></label>
+        </div>
+        <button type="button" id="btnValoresCamiao">🏗️ Usar valores do camião grua</button>
+        <h3>Custos por km</h3>
         <div class="grid2">
           <label>Preço objetivo (€/km carregado)<input type="number" name="precoObjetivo" step="0.01" inputmode="decimal"></label>
           <label>Reserva manutenção (€/km)<input type="number" name="reserva" step="0.01" inputmode="decimal"></label>

@@ -5,13 +5,24 @@ Site simples para gerir a empresa de transportes. Substitui as folhas Excel de c
 ## Separadores
 - **📊 Painel** – resultado do mês igual ao Excel: receita − gasóleo − portagens − comida − custos fixos − reserva de manutenção
   = lucro antes do ordenado; depois o custo do ordenado, sobra/falta, ordenado que a empresa aguenta, faturas por cobrar,
-  resumo por semana (segunda a domingo) e por carrinha.
+  resumo por semana (segunda a domingo) e por camião.
 - **🚚 Viagens** – uma linha por viagem (cliente, origem → destino, km carregado/vazio, receita, portagens, comida, outros,
-  nº fatura, estado). Mostra logo o preço por km, o preço mínimo, o lucro e a avaliação (OK / Abaixo do objetivo / PREJUÍZO).
+  nº fatura, estado). Mostra logo o preço por hora (ou por km), o preço mínimo, o lucro e a avaliação (OK / Abaixo do objetivo / PREJUÍZO).
   Toque em "Por cobrar" para marcar como pago. ✏️ para editar.
 - **⛽ Abastecer** – km do conta-quilómetros, litros e valor → média L/100km real. O gasóleo das viagens é estimado com esta média.
 - **💸 Despesas** – manutenção, pneus e avarias (saem da reserva) e outros gastos.
 - **⚙️ Mais** – cópias de segurança, exportar para Excel, carrinhas, custos fixos e parâmetros (preço objetivo, reserva, ordenado…).
+
+## 🏗️ Camião com grua (atualização 8)
+Não precisa de correr nada no Supabase: os campos novos ficam dentro dos registos que já existem.
+- **Viagens**: cobrar **à hora**, **meio-dia**, **dia**, valor acordado ou por km. Serviço *Regular* ou *Pontual* (com mínimo de horas),
+  km a cobrar além dos incluídos, material, peso e forma de descarga. Avisa se a carga passa a carga útil do camião.
+- **Preços**: tabela em *Mais → Parâmetros*. O botão **Usar valores do camião grua** aplica 65 €/h regular, 70 €/h pontual (mín. 2 h),
+  260 € meio-dia, 480 € dia, 1,50 €/km depois de 30 km, e estimativas de consumo (35 L/100 km) e reserva (0,20 €/km).
+  Um cliente pode ter o seu próprio preço à hora na ficha.
+- **Camiões**: caixa (basculante/fixa), carga útil, alcance da grua e validade da inspeção da grua, do tacógrafo e do alvará, com avisos.
+  Para receber estes três também na notificação diária, voltar a publicar a função `notificar`.
+- As viagens antigas (por km ou valor acordado) ficam iguais. Nos registos, os camiões continuam guardados como `carrinhas`.
 
 ## Onde ficam os dados
 Sempre no navegador do dispositivo (funciona sem internet). Com a conta ligada em **⚙️ Mais → Guardar na internet**,
