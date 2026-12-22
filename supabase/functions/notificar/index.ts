@@ -181,7 +181,12 @@ async function diario() {
   for (const { id: e } of await sql`select id from public.empresas`) {
     const eq = await equipa(e);
     const regs = await sql`select tipo, dados, criado_por from public.registos
-      where empresa_id = ${e} and not apagado and tipo in ('ferias', 'ocorrencias', 'carrinhas', 'escalas', 'guias')`;
+      where empresa_id = ${e} and not apagado and tipo in ('ferias', 'ocorrencias', 'carrinhas', 'escalas', 'guias', 'clientes')`;
+    const feitas = new Set((await sql`select dados ->> 'entregaId' as id from public.registos
+      where empresa_id = ${e} and not apagado and tipo = 'viagens' and dados ->> 'entregaId' is not null`).map((r: any) => r.id));
+    const horasGrua: Record<string, number> = Object.fromEntries((await sql`select dados ->> 'carrinhaId' as c, sum((dados ->> 'horasGrua')::numeric)::float as h from public.registos
+      where empresa_id = ${e} and not apagado and tipo = 'viagens' and dados ->> 'horasGrua' is not null group by 1`).map((r: any) => [r.c, r.h || 0]));
+    const entregas: { data: string; hora: string; cliente: string; obra: string }[] = [], ligar: string[] = [];
     const linhas = new Map<string, string[]>();
     const juntar = (ids: string[], txt: string) => ids.forEach((u) => { if (!linhas.has(u)) linhas.set(u, []); linhas.get(u)!.push(txt); });
 
@@ -205,6 +210,14 @@ async function diario() {
         juntar([d.userId], d.estado === 'Pronta' ? `📄 A guia de hoje está pronta: ${d.carga}` : `⛔ A guia de hoje (${d.carga}) ainda não está pronta — não saia sem ela`);
       }
       if (r.tipo === 'ocorrencias' && d.estado !== 'Resolvido') { abertos++; if (d.urgencia === 'alta') paradas++; }
+      if (r.tipo === 'clientes') {
+        if (d.proximo && d.proximo <= hoje && d.contactoEstado !== 'Sem interesse') ligar.push(d.nome);
+        for (const x of d.entregas || []) if ((x.data === hoje || x.data === amanha) && x.estado !== 'Cancelada' && !feitas.has(x.id)) entregas.push({ data: x.data, hora: x.hora || '', cliente: d.nome, obra: x.obra || '' });
+      }
+      if (r.tipo === 'carrinhas' && Number(d.revisaoGruaHoras)) {
+        const falta = Number(d.revisaoGruaHoras) - (Number(d.horasGruaIni) || 0) - (horasGrua[d.id] || 0);
+        if (falta <= 25 && await umaVez(`grua:${e}:${d.id}:${d.revisaoGruaHoras}:${falta <= 0 ? 'fim' : 'perto'}`)) juntar(eq.com('carrinhas_gerir'), `🏗️ ${d.matricula}: revisão da grua ${falta <= 0 ? 'em atraso' : `daqui a ${Math.round(falta)} h`}`);
+      }
       if (r.tipo === 'carrinhas') {
         for (const [campo, nome] of DOCS) {
           if (!d[campo]) continue;
@@ -229,6 +242,11 @@ async function diario() {
         juntar(gestores.filter((u) => u !== m.user_id), `🪪 ${m.nome}: ${nome.toLowerCase()} ${quando}`);
       }
     }
+    entregas.sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+    const paraEntregas = eq.com('viagens_registar', 'clientes');
+    for (const x of entregas) juntar(paraEntregas, `🏗️ ${x.data === hoje ? 'Hoje' : 'Amanhã'} às ${x.hora}: ${x.cliente}${x.obra ? ' (' + x.obra + ')' : ''}`);
+    if (entregas.some((x) => x.data === hoje)) juntar(eq.com('viagens_registar'), '✅ Faça a verificação do camião antes de sair');
+    if (ligar.length) juntar(eq.com('clientes'), `📞 ${ligar.length} contacto${ligar.length > 1 ? 's' : ''} para ligar: ${ligar.slice(0, 3).join(', ')}${ligar.length > 3 ? '…' : ''}`);
     if (porFazer) juntar(eq.com('guias_fazer'), `📄 ${porFazer} guia${porFazer > 1 ? 's' : ''} por fazer para hoje/amanhã`);
     if (pendentes) juntar(eq.com('ferias_aprovar'), `🏖️ ${pendentes} pedido${pendentes > 1 ? 's' : ''} de férias por aprovar`);
     if (abertos) juntar(eq.com('ocorrencias_gerir'), paradas ? `🔴 ${paradas} ${paradas > 1 ? 'camiões' : 'camião'} parado${paradas > 1 ? 's' : ''} · ${abertos} problema${abertos > 1 ? 's' : ''} por resolver` : `🔧 ${abertos} problema${abertos > 1 ? 's' : ''} por resolver`);
@@ -317,7 +335,7 @@ Deno.serve(async (req) => {
   try {
     const c = await configurar();
     const corpo = await req.json().catch(() => ({}));
-    if (corpo.acao === 'iniciar') return json({ publica: c.publica });
+    if (corpo.acao === 'iniciar') return json({ publica: c.publica, versao: 2 });
     if (corpo.acao === 'teste') {
       const uid = await utilizador((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), req.headers.get('apikey') || '');
       if (!uid) return json({ erro: 'Sem sessão' }, 401);

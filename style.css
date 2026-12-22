@@ -644,3 +644,10 @@ textarea:focus { outline: 2px solid var(--marca); outline-offset: 1px; border-co
 .modal-ass { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .6); overflow: auto; }
 .modal-ass .caixa { width: min(100%, 520px); background: var(--cartao); }
 .modal-ass canvas { width: 100%; aspect-ratio: 600 / 240; background: #fff; border: 2px dashed #999; border-radius: 12px; touch-action: none; display: block; }
+
+/* ============ Verificação do camião ============ */
+.ponto { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--borda); font-weight: 600; font-size: .93rem; }
+.ponto small { font-weight: 400; color: var(--suave); }
+.ponto .seletor.tres { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
+.ponto input[type=text] { width: 100%; margin-top: 8px; }
+#faltaAtualizar ol { margin: 8px 0 12px; padding-left: 20px; line-height: 1.6; }

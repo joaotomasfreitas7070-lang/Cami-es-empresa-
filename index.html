@@ -194,6 +194,7 @@
       <div class="subnav" data-subnav="viagens">
         <button type="button" class="chip" data-sub="viagens">🚚 Viagens</button>
         <button type="button" class="chip" data-sub="entregas">🏗️ Entregas</button>
+        <button type="button" class="chip" data-sub="verificacao">✅ Verificação</button>
         <button type="button" class="chip" data-sub="orcamentos" data-perm="precos">📝 Orçamentos</button>
         <button type="button" class="chip" data-sub="contactos" data-perm="clientes">📞 Contactos</button>
         <button type="button" class="chip" data-sub="clientes">🏢 Clientes</button>
@@ -320,6 +321,19 @@
           <button type="submit" class="principal">Guardar entrega</button>
           <button type="button" class="cancelar" id="cancelarEnt" hidden>Cancelar edição</button>
         </form>
+      </div>
+
+      <div class="sub-painel" data-sub-painel="verificacao">
+        <h2>✅ Verificação do camião</h2>
+        <form id="formVerif" class="formulario">
+          <p class="ajuda">Dê a volta ao camião antes de sair e veja ponto a ponto. Não substitui a inspeção nem a revisão.</p>
+          <div class="grid2"><label>Camião<select name="carrinhaId" class="selCarrinha"></select></label><label>Km no painel<input type="number" name="km" min="0" step="1" inputmode="numeric"></label></div>
+          <div id="pontosVerif"></div>
+          <p class="aviso-peso" id="avisoVerif" hidden></p>
+          <p class="ajuda" id="contaVerif"></p>
+          <button type="submit" class="principal">Guardar verificação</button>
+        </form>
+        <div id="listaVerif" class="lista espaco"></div>
       </div>
 
       <div class="sub-painel" data-sub-painel="orcamentos">
@@ -925,6 +939,7 @@
 
     <!-- ================= MAIS ================= -->
     <section id="mais" class="aba">
+      <div id="faltaAtualizar" hidden></div>
       <h2>☁️ Guardar na internet</h2>
       <div class="caixa" id="caixaNuvem">
         <div id="nuvemSemConfig">
@@ -1160,5 +1175,6 @@
   <script src="ponto.js"></script>
   <script src="rh.js"></script>
   <script src="comercial.js"></script>
+  <script src="verificacao.js"></script>
 </body>
 </html>

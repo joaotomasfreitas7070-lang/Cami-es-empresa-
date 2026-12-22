@@ -35,6 +35,14 @@ Não precisa de correr nada no Supabase. Código em `comercial.js`.
 - Orçamentos, entregas e histórico ficam dentro do registo do cliente (`clientes`); a assinatura fica na viagem. Não criar tipos novos em
   `TIPOS_SYNC` sem primeiro mudar `registos_tipo_check` no Supabase: um registo recusado é retirado do dispositivo.
 
+## ✅ Verificação diária e preços protegidos (atualização 10)
+Em *Mais*, o Patrão vê o cartão **Falta atualizar no Supabase**, com o código pronto a copiar. Desaparece quando estiver feito.
+- **Verificação** (Viagens → Verificação): 11 pontos antes de sair. Um problema cria logo um aviso em Equipa; se for grave, diz para não sair.
+- **`supabase/equipa-8.sql`**: tipos `comercial` e `verificacoes`. Sem ela, tudo funciona, mas as verificações ficam só no telemóvel de quem as fez.
+- **Preços**: com a atualização 8, orçamentos, preços dos clientes, tabela de preços e ordenado vão no registo `comercial`, que só chega a quem
+  tem a permissão *precos*. Ver `Privado` em `equipa.js`: separa antes de enviar e volta a juntar ao receber.
+- **`notificar`** (versão 2): entregas de hoje e amanhã, contactos para ligar, revisão da grua por horas e lembrete da verificação.
+
 ## Onde ficam os dados
 Sempre no navegador do dispositivo (funciona sem internet). Com a conta ligada em **⚙️ Mais → Guardar na internet**,
 são também guardados no Supabase e sincronizados entre dispositivos.

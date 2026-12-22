@@ -37,6 +37,8 @@ const PERMISSOES = [
 ];
 const TIPOS_SYNC = ['carrinhas', 'viagens', 'abastecimentos', 'despesas', 'custosFixos', 'ferias', 'ocorrencias',
   'salarios', 'processamentos', 'clientes', 'escalas', 'guias', 'mensagens', 'ponto'];
+// Só existem na base de dados depois da atualização 8 (supabase/equipa-8.sql)
+const TIPOS_V8 = ['comercial', 'verificacoes'];
 // Nº interno da pessoa (ex: Nº 007)
 const numInterno = (m) => (m?.numero_interno ? 'Nº ' + String(m.numero_interno).padStart(3, '0') : '');
 const URGENCIA = { baixa: ['ok', '🟢 Pode trabalhar'], media: ['medio', '🟠 Ver em breve'], alta: ['mau', '🔴 Parada'] };
@@ -54,6 +56,48 @@ function canon(v) {
   return JSON.stringify(v === undefined ? null : v);
 }
 const limpo = (r) => Object.fromEntries(Object.entries(r).filter(([k, v]) => k[0] !== '_' && v !== undefined));
+/* Preços à parte: com a atualização 8, os orçamentos, os preços dos clientes e a tabela de preços
+   viajam num registo "comercial" que a base de dados só entrega a quem pode ver preços.
+   No dispositivo de quem pode, voltam a ser juntos à ficha do cliente e aos parâmetros. */
+const Privado = {
+  CLIENTE: ['orcamentos', 'precoHora', 'precoHabitual'],
+  PARAM: ['ordenado', 'precoHoraRegular', 'precoHoraPontual', 'precoMeioDia', 'precoDia', 'precoKmExtra', 'precoObjetivo', 'objetivoHora'],
+  ativo: (st) => !!st.v8 && !st.juntar && Equipa.pode('precos') && Equipa.pode('clientes'),
+  sem: (o, ks) => Object.fromEntries(Object.entries(o).filter(([k]) => !ks.includes(k))),
+  so: (o, ks) => Object.fromEntries(ks.filter((k) => o[k] !== undefined).map((k) => [k, o[k]])),
+  // o que se envia de cada registo
+  paraEnviar(tipo, r, st) { const d = limpo(r); return tipo === 'clientes' && this.ativo(st) ? this.sem(d, this.CLIENTE) : d; },
+  parametros(st) { return st.v8 && !st.juntar ? this.sem(dados.parametros, this.PARAM) : dados.parametros; },
+  guardar(id, novo) {
+    const k = dados.comercial.findIndex((x) => x.id === id), ant = k >= 0 ? dados.comercial[k] : null;
+    const rec = { ...(ant ? limpo(ant) : {}), ...novo, id };
+    if (ant && canon(limpo(ant)) === canon(rec)) return;
+    if (ant) dados.comercial[k] = { ...rec, _por: ant._por }; else dados.comercial.push(rec);
+  },
+  separar(st) {
+    if (!st.v8 || st.juntar) return;
+    if (this.ativo(st)) dados.clientes.forEach((c) => {
+      const p = this.so(c, this.CLIENTE), id = 'com-' + c.id;
+      (c.historico || []).forEach((h) => { if (/^Orçamento .+ enviado \(.*€.*\)$/.test(h.texto || '')) h.texto = h.texto.replace(/ \(.*\)$/, ''); });
+      if (Object.values(p).some((v) => v != null && !(Array.isArray(v) && !v.length)) || dados.comercial.some((x) => x.id === id)) this.guardar(id, { clienteId: c.id, ...structuredClone(p) });
+    });
+    if (Equipa.pode('financeiro') && Equipa.pode('precos')) this.guardar('com-param', { params: this.so(dados.parametros, this.PARAM) });
+  },
+  juntar(st) {
+    const por = new Map(dados.clientes.map((c) => [c.id, c]));
+    dados.comercial.forEach((r) => { const c = por.get(r.clienteId); if (!c) return;
+      const p = structuredClone(this.so(r, this.CLIENTE));
+      // Na primeira vez, um orçamento que só exista neste dispositivo não se perde
+      if (st.juntar && c.orcamentos) p.orcamentos = [...(p.orcamentos || []), ...c.orcamentos.filter((o) => !(p.orcamentos || []).some((x) => x.id === o.id))];
+      Object.assign(c, p); });
+    const p = dados.comercial.find((r) => r.id === 'com-param')?.params;
+    if (p) {
+      const intacto = canon(dados.parametros) === st.baseParam;
+      Object.assign(dados.parametros, p);
+      if (intacto) st.baseParam = canon(dados.parametros);
+    }
+  },
+};
 const erroDeRede = (e) => !e?.code || /fetch|network|load failed/i.test(e.message || '');
 // "2026-11-25T22:10:00.123456+00:00" → Date (o Safari não lê 6 casas decimais)
 const lerData = (s) => new Date(String(s).replace(/(\.\d{3})\d+/, '$1'));
@@ -314,12 +358,20 @@ const Equipa = {
       const perm = canon([this.eu.papel, this.papeis[this.eu.papel] || []]);
       if (st.perm !== perm) {
         // Primeira vez, ou mudou o papel/permissões: recomeça a partir do que está na internet.
-        if (st.perm) { TIPOS_SYNC.forEach((t) => { dados[t] = []; }); mudou = true; }
+        if (st.perm) { [...TIPOS_SYNC, ...TIPOS_V8].forEach((t) => { dados[t] = []; }); mudou = true; }
         st = { perm, cursor: null, base: {}, baseParam: null };
       }
       if (papelAntes !== perm) mudou = true;
+      if (!st.v8) {
+        const { data: versao, error: semVersao } = await this.cli().rpc('versao_base');
+        this.v8 = semVersao?.code === 'PGRST202' ? false : undefined;
+        // Primeira vez com a atualização 8: recebe tudo antes de separar os preços
+        if (!semVersao && N(versao) >= 8) { st.v8 = true; st.juntar = true; st.cursor = null; }
+      }
+      if (st.v8) this.v8 = true;
       mudou = (await this.enviar(st)) || mudou;
       mudou = (await this.receber(st)) || mudou;
+      if (st.juntar) { delete st.juntar; st.forcarParam = true; mudou = true; setTimeout(() => this.agendar(), 0); }
       this.gravarEstado(st);
       guardar(false);
       this.ultima = new Date().toISOString();
@@ -339,14 +391,15 @@ const Equipa = {
   async enviar(st) {
     const e = this.empresa.id;
     let recusados = 0, mudou = false;
-    for (const tipo of TIPOS_SYNC) {
+    Privado.separar(st);
+    for (const tipo of st.v8 && !st.juntar ? [...TIPOS_SYNC, ...TIPOS_V8] : TIPOS_SYNC) {
       const base = (st.base[tipo] ||= {});
       const atuais = dados[tipo] || [];
       const ids = new Set();
       const linhas = [];
       atuais.forEach((r) => {
         ids.add(r.id);
-        const d = limpo(r), j = canon(d);
+        const d = Privado.paraEnviar(tipo, r, st), j = canon(d);
         if (base[r.id] !== j) linhas.push({ row: { empresa_id: e, id: r.id, tipo, dados: d, apagado: false }, j });
       });
       Object.keys(base).forEach((id) => {
@@ -375,9 +428,10 @@ const Equipa = {
     }
     // Parâmetros (preço objetivo, reserva, ordenado…) ficam na empresa.
     const jp = canon(dados.parametros);
-    if (st.baseParam !== jp && this.pode('financeiro')) {
-      const { error } = await this.cli().from('empresas').update({ parametros: dados.parametros }).eq('id', e);
-      if (error) { if (erroDeRede(error)) throw error; } else { st.baseParam = jp; this.empresa.parametros = { ...dados.parametros }; }
+    if (!st.juntar && (st.baseParam !== jp || st.forcarParam) && this.pode('financeiro')) {
+      const paramEnviar = { ...Privado.parametros(st) };
+      const { error } = await this.cli().from('empresas').update({ parametros: paramEnviar }).eq('id', e);
+      if (error) { if (erroDeRede(error)) throw error; } else { st.baseParam = jp; delete st.forcarParam; this.empresa.parametros = paramEnviar; }
     }
     if (recusados) aviso(`⛔ Sem permissão para alterar ${recusados} registo${recusados > 1 ? 's' : ''}. Ficou como estava.`);
     return mudou;
@@ -392,12 +446,13 @@ const Equipa = {
       const { data, error } = await this.cli().from('registos').select('id,tipo,dados,apagado,criado_por,atualizado')
         .eq('empresa_id', e).gt('atualizado', desde).order('atualizado', { ascending: true }).limit(1000);
       if (error) throw error;
+      Privado.separar(st); // guarda o que foi escrito enquanto se esperava pela internet
       for (const row of data) {
-        if (!TIPOS_SYNC.includes(row.tipo)) continue;
+        if (!TIPOS_SYNC.includes(row.tipo) && !(st.v8 && TIPOS_V8.includes(row.tipo))) continue;
         const lista = (dados[row.tipo] ||= []), base = (st.base[row.tipo] ||= {});
         const k = lista.findIndex((x) => x.id === row.id);
         const local = k >= 0 ? lista[k] : null;
-        const pendente = local ? canon(limpo(local)) !== base[row.id] : base[row.id] !== undefined;
+        const pendente = local ? canon(Privado.paraEnviar(row.tipo, local, st)) !== base[row.id] : base[row.id] !== undefined;
         const quando = lerData(row.atualizado).toISOString();
         if (!st.cursor || quando > st.cursor) st.cursor = quando;
         if (pendente) continue; // há uma alteração deste dispositivo por enviar: ganha a mais recente
@@ -412,11 +467,12 @@ const Equipa = {
           base[row.id] = j;
         }
       }
+      if (st.v8) Privado.juntar(st);
       if (data.length < 1000) break;
       desde = data[data.length - 1].atualizado;
     }
     // Parâmetros da empresa
-    const remotos = { ...PARAMETROS_BASE, ...(this.empresa.parametros || {}) };
+    const remotos = { ...PARAMETROS_BASE, ...(this.empresa.parametros || {}), ...(st.v8 ? dados.comercial.find((r) => r.id === 'com-param')?.params || {} : {}) };
     const rp = canon(remotos), lp = canon(dados.parametros);
     if (lp !== rp && (st.baseParam == null || lp === st.baseParam || !this.pode('financeiro'))) {
       dados.parametros = remotos; mudou = true;

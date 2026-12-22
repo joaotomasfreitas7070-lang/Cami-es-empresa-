@@ -139,7 +139,7 @@ const Comercial = {
     o.estado = 'Enviado'; o.enviadoEm = hojeISO();
     if (!c.contactoEstado || ['Por contactar', 'Contactado'].includes(c.contactoEstado)) c.contactoEstado = 'Respondeu';
     if (!c.proximo || c.proximo < hojeISO()) c.proximo = somaDias(hojeISO(), 5);
-    this.historico(c, `Orçamento ${o.numero} enviado (${euro(o.base)} + IVA)`);
+    this.historico(c, `Orçamento ${o.numero} enviado`);
   },
   historico(c, texto, data = hojeISO()) { c.historico = [{ id: novoId(), data, texto, quem: Equipa.eu?.nome || '' }, ...(c.historico || [])].slice(0, 60); },
   textoOrc(c, o) {

@@ -36,6 +36,7 @@ function normalizar(d, semPadroes = false) {
     carrinhas: d.carrinhas || [], viagens: d.viagens || [], abastecimentos: d.abastecimentos || [],
     despesas: d.despesas || [], ferias: d.ferias || [], ocorrencias: d.ocorrencias || [],
     salarios: d.salarios || [], processamentos: d.processamentos || [], clientes: d.clientes || [], escalas: d.escalas || [], guias: d.guias || [], mensagens: d.mensagens || [], ponto: d.ponto || [],
+    comercial: d.comercial || [], verificacoes: d.verificacoes || [],
     custosFixos: d.custosFixos || (semPadroes ? [] : FIXOS_BASE.map(([nome, valor]) => ({ id: novoId(), nome, valor, periodo: 'Mensal' }))),
     parametros: { ...PARAMETROS_BASE, ...(d.parametros || {}) },
     ultimaCopia: d.ultimaCopia || null,
@@ -444,6 +445,7 @@ function desenharAvisos() {
   }
   if (typeof Equipa !== 'undefined') avisos.push(...Equipa.avisos());
   if (typeof Comercial !== 'undefined') avisos.push(...Comercial.avisos());
+  if (typeof Verificacao !== 'undefined') avisos.push(...Verificacao.avisos());
   const peso = { mau: 0, medio: 1, ok: 2 };
   avisos.sort((a, b) => (peso[a.cls] ?? 1) - (peso[b.cls] ?? 1));
   $('#blocoAvisos').hidden = !avisos.length;
@@ -771,6 +773,7 @@ function desenhar() {
   if (typeof Equipa !== 'undefined') Equipa.desenhar();
   if (typeof RH !== 'undefined') RH.desenhar();
   if (typeof Comercial !== 'undefined') Comercial.desenhar();
+  if (typeof Verificacao !== 'undefined') Verificacao.desenhar();
 }
 
 /* ================= Navegação ================= */
@@ -1133,6 +1136,7 @@ document.addEventListener('click', (e) => {
   }
   if (tipo === 'guias') { const g = dados.guias.find((x) => x.id === id); if (g?.ficheiro) Nuvem.apagarFatura(g.ficheiro); }
   dados[tipo] = dados[tipo].filter((x) => x.id !== id);
+  if (tipo === 'clientes') dados.comercial = dados.comercial.filter((x) => x.clienteId !== id);
   if (FORMS[tipo]?.dataset.editId === id) sairEdicao(FORMS[tipo]);
   guardar(); desenhar(); aviso('Apagado');
 });
