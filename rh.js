@@ -942,7 +942,9 @@ ligarFormulario('#formClientes', 'clientes', (f, editId) => {
   if (antigo && Clientes.chave(antigo.nome) !== Clientes.chave(nome)) {
     dados.viagens.forEach((v) => { if (Clientes.chave(v.cliente) === Clientes.chave(antigo.nome) && podeEditar('viagens', v)) v.cliente = nome; });
   }
-  return { nome, nif: f.nif.trim(), contacto: f.contacto.trim(), telefone: f.telefone.trim(), email: f.email.trim(), morada: f.morada.trim(),
+  // Orçamentos, entregas e histórico vivem na ficha: não se perdem ao editar
+  const extra = Object.fromEntries(['orcamentos', 'entregas', 'historico', 'contactoEstado', 'proximo'].filter((k) => antigo?.[k] !== undefined).map((k) => [k, antigo[k]]));
+  return { ...extra, nome, nif: f.nif.trim(), contacto: f.contacto.trim(), telefone: f.telefone.trim(), email: f.email.trim(), morada: f.morada.trim(),
     prazo: f.prazo === '' ? 30 : N(f.prazo), precoHabitual: f.precoHabitual === '' ? null : N(f.precoHabitual), precoHora: f.precoHora === '' ? null : N(f.precoHora), notas: f.notas.trim() };
 }, '🏢 Cliente guardado');
 

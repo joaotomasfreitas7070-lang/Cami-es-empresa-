@@ -193,6 +193,9 @@
     <section id="viagens" class="aba">
       <div class="subnav" data-subnav="viagens">
         <button type="button" class="chip" data-sub="viagens">🚚 Viagens</button>
+        <button type="button" class="chip" data-sub="entregas">🏗️ Entregas</button>
+        <button type="button" class="chip" data-sub="orcamentos" data-perm="precos">📝 Orçamentos</button>
+        <button type="button" class="chip" data-sub="contactos" data-perm="clientes">📞 Contactos</button>
         <button type="button" class="chip" data-sub="clientes">🏢 Clientes</button>
       </div>
       <div class="sub-painel" data-sub-painel="viagens">
@@ -219,6 +222,7 @@
         </div>
         <p class="aviso-peso" id="avisoPeso" hidden></p>
         <label>Horas de serviço (da saída da base ao fim da descarga)<input type="number" name="horas" min="0" step="0.25" inputmode="decimal" placeholder="ex: 3"></label>
+        <label>Dessas, horas com a grua a trabalhar (para a manutenção)<input type="number" name="horasGrua" min="0" step="0.25" inputmode="decimal" placeholder="ex: 0,75"></label>
         <div id="blocoPrecos" data-perm="precos">
         <div class="seletor" role="radiogroup" aria-label="Como cobra a viagem">
           <label><input type="radio" name="tipoPreco" value="hora" checked><span>À hora</span></label>
@@ -295,6 +299,58 @@
       <p class="resumo-filtro" id="resumoViagens" hidden></p>
       <div id="listaViagens" class="lista"></div>
       <input type="file" id="inputFotoEntrega" accept="image/*" capture="environment" hidden>
+      </div>
+
+      <div class="sub-painel" data-sub-painel="entregas">
+        <h2>🏗️ Entregas marcadas</h2>
+        <div class="filtros" id="filtroEnt"><button type="button" class="chip" data-fe="proximas">Por fazer</button><button type="button" class="chip" data-fe="todas">Todas</button></div>
+        <div id="listaEnt" class="lista espaco"></div>
+        <form id="formEnt" class="formulario">
+          <h3 class="tituloForm" id="tituloEnt">Marcar entrega</h3>
+          <label>Cliente *<input type="text" name="cliente" list="sugClientes" required></label>
+          <div class="grid3"><label>Dia<input type="date" name="data" required></label><label>Hora<input type="time" name="hora" value="09:00" required></label><label>Duração (h)<input type="number" name="duracao" min="0.5" step="0.5" value="2" inputmode="decimal"></label></div>
+          <div class="grid2"><label>Recolha<input type="text" name="origem" list="sugLocais" placeholder="ex: Penafiel"></label><label>Camião<select name="carrinhaId" class="selCarrinha semCarrinha"></select></label></div>
+          <label>Morada da obra<input type="text" name="obra" list="sugLocais"></label>
+          <div class="grid2"><label>Quem recebe<input type="text" name="contactoNome"></label><label>Telefone na obra<input type="tel" name="contactoTel"></label></div>
+          <div class="grid3"><label>Material<select name="material"><option value="">—</option><option>Paletes</option><option>Areia / brita</option><option>Ferro</option><option>Big bags</option><option>Blocos / betão</option><option>Outro</option></select></label><label>Peso (t)<input type="number" name="peso" min="0" step="0.1" inputmode="decimal"></label><label>Descarga<select name="descarga"><option value="">—</option><option>Grua</option><option>Basculamento</option><option>Cliente descarrega</option></select></label></div>
+          <div class="grid3"><label>Altura (m)<input type="number" name="altura" min="0" step="0.5" inputmode="decimal"></label><label>Distância (m)<input type="number" name="distancia" min="0" step="0.5" inputmode="decimal"></label><label>Cabos elétricos<select name="cabos"><option value="">Não sei</option><option>Não</option><option>Sim</option></select></label></div>
+          <label>Acessos<input type="text" name="acessos" placeholder="ex: rua estreita, subida, muro de 2 m"></label>
+          <label>Notas<input type="text" name="notas"></label>
+          <p class="aviso-peso" id="avisoEnt" hidden></p>
+          <button type="submit" class="principal">Guardar entrega</button>
+          <button type="button" class="cancelar" id="cancelarEnt" hidden>Cancelar edição</button>
+        </form>
+      </div>
+
+      <div class="sub-painel" data-sub-painel="orcamentos">
+        <h2>📝 Orçamentos</h2>
+        <form id="formOrc" class="formulario">
+          <h3 class="tituloForm" id="tituloOrc">Novo orçamento</h3>
+          <label>Cliente *<input type="text" name="cliente" list="sugClientes" required></label>
+          <div class="grid2"><label>Data<input type="date" name="data" required></label><label>Válido por (dias)<input type="number" name="validade" min="1" step="1" inputmode="numeric"></label></div>
+          <label>Obra / serviço<input type="text" name="obra" placeholder="ex: entrega de 10 paletes em Amarante"></label>
+          <div id="linhasOrc"></div>
+          <div class="botoes espaco"><button type="button" id="maisLinha">➕ Outra linha</button></div>
+          <label>Notas para o cliente<textarea name="notas" rows="2"></textarea></label>
+          <p class="info-receita" id="totalOrc"></p>
+          <button type="submit" class="principal">Guardar orçamento</button>
+          <button type="button" class="cancelar" id="cancelarOrc" hidden>Cancelar edição</button>
+        </form>
+        <p class="ajuda">Toque no estado para o mudar. Para juntar o PDF ao email: 📄 PDF → partilhar → guardar em Ficheiros.</p>
+        <div id="listaOrc" class="lista espaco"></div>
+      </div>
+
+      <div class="sub-painel" data-sub-painel="contactos">
+        <h2>📞 Contactos</h2>
+        <input type="search" id="procurarContacto" placeholder="🔍 Procurar empresa…" aria-label="Procurar contacto">
+        <div class="filtros espaco" id="filtroContactos"><button type="button" class="chip" data-fc="ligar">Ligar hoje</button><button type="button" class="chip" data-fc="interessados">Interessados</button><button type="button" class="chip" data-fc="proximos">Próximos</button><button type="button" class="chip" data-fc="todos">Todos</button></div>
+        <p class="ajuda" id="resumoContactos"></p>
+        <div id="listaContactos" class="lista espaco"></div>
+        <details class="caixa espaco" data-perm="clientes"><summary>📥 Juntar várias empresas de uma vez</summary>
+          <form id="formImportar"><p class="ajuda">Uma por linha: <b>Nome; email; telefone; nota</b>. Só o nome é obrigatório.</p>
+            <label>Lista<textarea name="lista" rows="6"></textarea></label>
+            <div class="grid2"><label>Contactadas em<input type="date" name="dia"></label><label>Voltar a ligar em<input type="date" name="proximo"></label></div>
+            <button type="submit" class="principal">Juntar</button></form></details>
       </div>
 
       <div class="sub-painel" data-sub-painel="clientes">
@@ -429,7 +485,8 @@
               <label>Carta de condução válida até<input type="date" name="carta_validade"></label>
               <label>Categorias da carta<input type="text" name="carta_categorias" placeholder="ex: B, C" autocapitalize="characters"></label>
             </div>
-            <div class="grid2">
+            <div class="grid3">
+              <label>CAM / CQM até<input type="date" name="cqm_validade"></label>
               <label>Cartão tacógrafo até<input type="date" name="tacografo_validade"></label>
               <label>Exame médico até<input type="date" name="exame_medico_validade"></label>
             </div>
@@ -711,7 +768,8 @@
               <label>Carta de condução válida até<input type="date" name="carta_validade"></label>
               <label>Categorias da carta<input type="text" name="carta_categorias" placeholder="ex: B, C" autocapitalize="characters"></label>
             </div>
-            <div class="grid2">
+            <div class="grid3">
+              <label>CAM / CQM até<input type="date" name="cqm_validade"></label>
               <label>Cartão tacógrafo até<input type="date" name="tacografo_validade"></label>
               <label>Exame médico até<input type="date" name="exame_medico_validade"></label>
             </div>
@@ -999,6 +1057,11 @@
           <label>Tacógrafo até<input type="date" name="tacografo"></label>
           <label>Alvará / licença até<input type="date" name="alvara"></label>
         </div>
+        <div class="grid3">
+          <label>Formação do operador até<input type="date" name="formacaoGrua"></label>
+          <label>Horas que a grua já tem<input type="number" name="horasGruaIni" min="0" step="1" inputmode="numeric"></label>
+          <label>Revisão da grua às (h)<input type="number" name="revisaoGruaHoras" min="0" step="1" inputmode="numeric"></label>
+        </div>
         <button type="submit" class="principal">Guardar camião</button>
         <button type="button" class="cancelar" hidden>Cancelar edição</button>
       </form>
@@ -1011,6 +1074,19 @@
         <button type="button" id="btnNovoFixo">➕ Adicionar custo fixo</button>
       </div>
       <p class="total-fixos">Total por mês: <b id="totalFixos">0 €</b></p>
+
+      <h2>⏱️ Custo real por hora</h2>
+      <div id="custoHora"></div>
+      <div class="botoes espaco"><button type="button" id="btnObjetivoCusto">🎯 Usar este custo como objetivo mínimo</button></div>
+
+      <h2>🏢 Dados da empresa</h2>
+      <form id="formEmpresaDados" class="formulario" onsubmit="return false">
+        <p class="ajuda">Aparecem nos orçamentos e nos comprovativos de entrega.</p>
+        <div class="grid2"><label>NIF<input type="text" name="empNif" inputmode="numeric"></label><label>Nº do alvará<input type="text" name="empAlvara"></label></div>
+        <div class="grid2"><label>Telefone<input type="tel" name="empTelefone"></label><label>Email<input type="email" name="empEmail"></label></div>
+        <label>Morada<input type="text" name="empMorada"></label>
+        <label>Condições dos orçamentos<textarea name="condOrc" rows="7"></textarea></label>
+      </form>
 
       <h2>🎯 Parâmetros</h2>
       <form id="formParametros" class="formulario">
@@ -1030,6 +1106,12 @@
           <label>Preço por km extra (€)<input type="number" name="precoKmExtra" step="0.01" inputmode="decimal"></label>
         </div>
         <button type="button" id="btnValoresCamiao">🏗️ Usar valores do camião grua</button>
+        <h3>Para calcular o custo por hora</h3>
+        <div class="grid3">
+          <label>Horas pagas por mês<input type="number" name="horasMes" step="1" inputmode="numeric"></label>
+          <label>Km por hora de serviço<input type="number" name="kmHora" step="1" inputmode="numeric"></label>
+          <label>IVA (%)<input type="number" name="iva" step="1" inputmode="numeric"></label>
+        </div>
         <h3>Custos por km</h3>
         <div class="grid2">
           <label>Preço objetivo (€/km carregado)<input type="number" name="precoObjetivo" step="0.01" inputmode="decimal"></label>
@@ -1064,6 +1146,12 @@
   </main>
 
   <div id="aviso" class="aviso" hidden></div>
+  <div id="caixaAssinatura" class="modal-ass" hidden><div class="caixa">
+    <h2>✍️ Assinatura de quem recebe</h2><p id="assResumo"></p>
+    <label>Nome<input type="text" id="assNome" autocomplete="off"></label>
+    <canvas id="assCanvas" aria-label="Assine aqui com o dedo"></canvas>
+    <div class="botoes"><button type="button" class="principal" id="assGuardar">Guardar</button><button type="button" id="assLimpar">Limpar</button><button type="button" id="assFechar">Fechar</button></div>
+  </div></div>
   <div id="impressao"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
@@ -1071,5 +1159,6 @@
   <script src="equipa.js"></script>
   <script src="ponto.js"></script>
   <script src="rh.js"></script>
+  <script src="comercial.js"></script>
 </body>
 </html>

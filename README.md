@@ -24,6 +24,17 @@ Não precisa de correr nada no Supabase: os campos novos ficam dentro dos regist
   Para receber estes três também na notificação diária, voltar a publicar a função `notificar`.
 - As viagens antigas (por km ou valor acordado) ficam iguais. Nos registos, os camiões continuam guardados como `carrinhas`.
 
+## 📝 Orçamentos, contactos, entregas e assinatura (atualização 9)
+Não precisa de correr nada no Supabase. Código em `comercial.js`.
+- **Orçamentos** (Viagens → Orçamentos): numeração por ano, tabela de preços, IVA, PDF com logo, envio por email/WhatsApp e estado. Mostra só a quem vê preços quanto sobra.
+- **Contactos**: estado de cada empresa, histórico e data para voltar a ligar (aviso no Painel). Dá para colar uma lista.
+- **Entregas**: dia, hora, obra, acessos, altura e distância. Avisa de horas sobrepostas, peso, alcance e cabos. Passa a viagem com um toque.
+- **✍️ Assinatura** na viagem, com comprovativo em PDF. Avisa se as horas mudarem depois de assinadas.
+- **Custo real por hora** (Mais): custos fixos + ordenados ÷ horas pagas por mês, mais gasóleo e reserva.
+- **Camião**: horas de grua e revisão da grua por horas, formação do operador. **Pessoas**: validade do CAM.
+- Orçamentos, entregas e histórico ficam dentro do registo do cliente (`clientes`); a assinatura fica na viagem. Não criar tipos novos em
+  `TIPOS_SYNC` sem primeiro mudar `registos_tipo_check` no Supabase: um registo recusado é retirado do dispositivo.
+
 ## Onde ficam os dados
 Sempre no navegador do dispositivo (funciona sem internet). Com a conta ligada em **⚙️ Mais → Guardar na internet**,
 são também guardados no Supabase e sincronizados entre dispositivos.

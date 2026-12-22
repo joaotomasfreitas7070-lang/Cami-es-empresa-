@@ -17,7 +17,7 @@ const CORS = {
 };
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const DOCS: [string, string][] = [['seguro', 'Seguro'], ['inspecao', 'Inspeção'], ['iuc', 'IUC'],
-  ['inspecaoGrua', 'Inspeção da grua'], ['tacografo', 'Tacógrafo'], ['alvara', 'Alvará / licença']];
+  ['inspecaoGrua', 'Inspeção da grua'], ['tacografo', 'Tacógrafo'], ['alvara', 'Alvará / licença'], ['formacaoGrua', 'Formação do operador de grua']];
 
 const dataPT = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
 const nomeMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
@@ -216,11 +216,11 @@ async function diario() {
       }
     }
     // Documentos de condução a terminar (60, 30, 7 dias, no dia e no dia seguinte a expirar)
-    const docsPessoas = await sql`select user_id, nome, to_jsonb(m) ->> 'carta_validade' as carta,
+    const docsPessoas = await sql`select user_id, nome, to_jsonb(m) ->> 'carta_validade' as carta, to_jsonb(m) ->> 'cqm_validade' as cqm,
       to_jsonb(m) ->> 'tacografo_validade' as tacografo, to_jsonb(m) ->> 'exame_medico_validade' as exame from public.membros m where empresa_id = ${e}`;
     const gestores = eq.com('pessoas_gerir', 'escalas_gerir');
     for (const m of docsPessoas) {
-      for (const [campo, nome] of [['carta', 'Carta de condução'], ['tacografo', 'Cartão de tacógrafo'], ['exame', 'Exame médico']]) {
+      for (const [campo, nome] of [['carta', 'Carta de condução'], ['cqm', 'CAM / carta de qualificação'], ['tacografo', 'Cartão de tacógrafo'], ['exame', 'Exame médico']]) {
         if (!m[campo]) continue;
         const dias = diasEntre(hoje, m[campo]);
         if (![60, 30, 7, 0, -1].includes(dias)) continue;

@@ -90,7 +90,7 @@ function diasUteis(ini, fim) {
 const sobrepoe = (a, b) => a.inicio <= b.fim && b.inicio <= a.fim;
 
 // Documentos de condução de cada pessoa
-const DOCS_PESSOA = [['carta_validade', 'Carta de condução'], ['tacografo_validade', 'Cartão de tacógrafo'], ['exame_medico_validade', 'Exame médico']];
+const DOCS_PESSOA = [['carta_validade', 'Carta de condução'], ['cqm_validade', 'CAM / carta de qualificação'], ['tacografo_validade', 'Cartão de tacógrafo'], ['exame_medico_validade', 'Exame médico']];
 function estadoDocsPessoa(m, limite = 60) {
   const hoje = new Date(hojeISO() + 'T00:00:00');
   return DOCS_PESSOA.filter(([k]) => m?.[k]).map(([k, nome]) => {
@@ -590,7 +590,7 @@ const Equipa = {
   perfilCompleto(m = this.eu) { return !!(m?.telefone && m?.data_nascimento); },
   async guardarMeusDocs(f) {
     const { error } = await this.cli().rpc('atualizar_meus_documentos', {
-      p_carta: f.carta_validade || null, p_categorias: (f.carta_categorias || '').trim().toUpperCase(), p_cqm: this.eu?.cqm_validade || null,
+      p_carta: f.carta_validade || null, p_categorias: (f.carta_categorias || '').trim().toUpperCase(), p_cqm: f.cqm_validade || null,
       p_tacografo: f.tacografo_validade || null, p_exame: f.exame_medico_validade || null,
     });
     if (error) {
@@ -1355,7 +1355,7 @@ document.addEventListener('click', (e) => {
     const form = $('#formPessoas');
     if (!m) return;
     ['nome', 'email', 'telefone', 'papel', 'dias_ferias', 'data_entrada', 'data_nascimento', 'contacto_emergencia',
-      'carta_validade', 'carta_categorias', 'tacografo_validade', 'exame_medico_validade', 'numero_interno'].forEach((k) => { form.elements[k].value = m[k] ?? ''; });
+      'carta_validade', 'carta_categorias', 'cqm_validade', 'tacografo_validade', 'exame_medico_validade', 'numero_interno'].forEach((k) => { form.elements[k].value = m[k] ?? ''; });
     form.dataset.editId = m.id;
     $('#blocoSenhaInicial').hidden = !!m.user_id;
     form.querySelector('.tituloForm').textContent = '✏️ A editar ' + m.nome;
