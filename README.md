@@ -19,6 +19,8 @@ Não é preciso correr nada no Supabase para o site funcionar.
 - **Viagens**: preço por km ou valor acordado, mercadoria, peso em **kg** e forma de descarga. Avisa se a carga passa o que a carrinha leva.
 - **Carrinhas**: peso bruto e quanto pode levar. Com 2 500 kg ou mais de peso bruto, avisa que é preciso alvará.
 - **Preços**: *Mais → Parâmetros*. O botão **Usar valores das carrinhas** aplica 0,70 €/km, 8 L/100 km, reserva 0,08 €/km e gasóleo a 1,91 €/L.
+  Na primeira sincronização de quem gere as finanças, estes valores entram sozinhos (`passarParaCarrinhas()`), uma só vez.
+- **Capa**: `img/capa.png` (entrada, carregamento e PIN).
 - **Custo real por km** (Mais): (custos fixos + ordenados) ÷ km com carga por mês, mais gasóleo e reserva.
 - **Registos antigos**: o peso em toneladas (`peso`) é lido por `pesoDe()` e passa a kg (`pesoKg`) ao editar; viagens e orçamentos à hora continuam a abrir.
 

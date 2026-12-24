@@ -23,7 +23,17 @@ const FIXOS_BASE = [
   ['Claude Pro', 22], ['Outros fixos', 40],
 ];
 // Valores a aplicar com o botão "Usar valores das carrinhas" (a reserva é uma estimativa).
-const VALORES_CARRINHA = { precoObjetivo: 0.70, consumo: 8, reserva: 0.08, precoGasoleo: 1.91 };
+const VALORES_CARRINHA = { precoObjetivo: 0.70, consumo: 8, reserva: 0.08, precoGasoleo: 1.91, kmMes: 6600 };
+// Troca, uma só vez, os parâmetros do camião pelos das carrinhas. A marca "veiculo" fica guardada na empresa,
+// por isso o que for mudado à mão depois não volta a ser substituído.
+function passarParaCarrinhas() {
+  const p = dados.parametros;
+  if (p.veiculo === 'carrinha' || !pode('financeiro') || !pode('precos')) return false;
+  Object.assign(p, VALORES_CARRINHA, { veiculo: 'carrinha' });
+  if (/cami[aã]o|grua/i.test(p.condOrc || '')) p.condOrc = PARAMETROS_BASE.condOrc;
+  dados.custosFixos.forEach((f) => { if (/seguro d[oe] cami[aã]o/i.test(f.nome)) f.nome = 'Seguro da carrinha'; });
+  return true;
+}
 // Os valores do camião (35 L/100 km) ainda estão guardados?
 const parametrosDeCamiao = () => N(P().consumo) >= 20;
 // Peso em kg. Os registos do tempo do camião tinham o peso em toneladas (campo "peso").
@@ -1075,8 +1085,8 @@ $('#formParametros').addEventListener('change', (e) => {
 });
 
 $('#btnValoresCarrinha').addEventListener('click', () => {
-  if (!confirm('Usar os valores das carrinhas?\n\nPreço objetivo 0,70 €/km\nConsumo 8 L/100 km\nReserva de manutenção 0,08 €/km\nGasóleo 1,91 €/L\n\nSubstitui os valores atuais destes campos. Pode mudá-los depois.')) return;
-  Object.assign(dados.parametros, VALORES_CARRINHA);
+  if (!confirm('Usar os valores das carrinhas?\n\nPreço objetivo 0,70 €/km\nConsumo 8 L/100 km\nReserva de manutenção 0,08 €/km\nGasóleo 1,91 €/L\n6 600 km com carga por mês\n\nSubstitui os valores atuais destes campos. Pode mudá-los depois.')) return;
+  Object.assign(dados.parametros, VALORES_CARRINHA, { veiculo: 'carrinha' });
   guardar(); desenhar(); aviso('🚐 Valores das carrinhas aplicados');
 });
 

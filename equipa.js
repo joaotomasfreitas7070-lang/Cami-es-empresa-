@@ -372,6 +372,8 @@ const Equipa = {
       mudou = (await this.enviar(st)) || mudou;
       mudou = (await this.receber(st)) || mudou;
       if (st.juntar) { delete st.juntar; st.forcarParam = true; mudou = true; setTimeout(() => this.agendar(), 0); }
+      const trocou = !st.juntar && passarParaCarrinhas();
+      if (trocou) { mudou = true; setTimeout(() => { this.agendar(); aviso('🚐 Parâmetros mudados para carrinhas'); }, 0); }
       this.gravarEstado(st);
       guardar(false);
       this.ultima = new Date().toISOString();
