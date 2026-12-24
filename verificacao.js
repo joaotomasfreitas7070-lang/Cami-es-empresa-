@@ -83,7 +83,9 @@ const Verificacao = {
   },
   atualizacoes() {
     const patrao = !!Equipa.empresa && Equipa.eu?.papel === 'patrao', el = $('#faltaAtualizar');
-    if (!patrao) { el.hidden = true; return; }
+    // Com uma pessoa só não faz falta. Se for escondido à mão, volta quando entrar mais alguém na equipa.
+    const n = Equipa.membros.length; let visto = 0; try { visto = N(localStorage.getItem('frota-supabase-visto')); } catch (e) { /* */ }
+    if (!patrao || n < 2 || visto >= n) { el.hidden = true; return; }
     this.verFuncao();
     const sql = Equipa.v8 === false, fun = this.versaoFuncao != null && this.versaoFuncao < 3;
     el.hidden = !sql && !fun;
@@ -93,7 +95,8 @@ const Verificacao = {
       <div class="botoes"><button type="button" data-copiar="sql">📋 Copiar código</button><a class="botao-link" target="_blank" rel="noopener" href="${base}/sql/new">🔗 Abrir Supabase</a></div></div>` : ''}
       ${fun ? `<div class="caixa espaco"><b>Notificações de entregas e contactos</b><ol><li>Toque em <b>Copiar código</b></li><li>Abra o Supabase e entre em <b>${esc(window.FROTA_NUVEM.funcao)}</b> → <b>Code</b></li><li>Apague tudo o que lá está, cole e toque em <b>Deploy</b></li></ol>
       <div class="botoes"><button type="button" data-copiar="fun">📋 Copiar código</button><a class="botao-link" target="_blank" rel="noopener" href="${base}/functions">🔗 Abrir Supabase</a></div></div>` : ''}`;
-    if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+    const fim = '<div class="botoes espaco"><button type="button" data-esconder-supabase>Agora não preciso</button></div>';
+    if (el.dataset.html !== html) { el.innerHTML = html + fim; el.dataset.html = html; }
   },
 };
 $('#formVerif').addEventListener('change', () => Verificacao.mudou());
@@ -103,5 +106,10 @@ document.addEventListener('click', (e) => {
   const t = Verificacao.codigos[b.dataset.copiar];
   if (!t) { aviso('A preparar o código… toque outra vez daqui a 2 segundos.'); Verificacao.atualizacoes(); return; }
   navigator.clipboard.writeText(t).then(() => aviso('📋 Código copiado. Agora abra o Supabase e cole.'), () => aviso('❌ O telemóvel não deixou copiar.'));
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-esconder-supabase]')) return;
+  try { localStorage.setItem('frota-supabase-visto', Equipa.membros.length); } catch (x) { /* */ }
+  Verificacao.atualizacoes();
 });
 Verificacao.montar(); Verificacao.mudou(); desenhar();

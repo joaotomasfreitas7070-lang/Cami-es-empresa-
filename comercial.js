@@ -78,8 +78,8 @@ const Comercial = {
     const ult = Math.max(0, ...this.orcamentos().filter(({ o }) => String(o.numero).startsWith(ano + '/')).map(({ o }) => N(String(o.numero).split('/')[1])));
     return `${ano}/${String(ult + 1).padStart(3, '0')}`;
   },
-  totais(linhas) {
-    const base = cent(linhas.reduce((s, l) => s + cent(N(l.qtd) * N(l.preco)), 0)), iva = cent(base * N(P().iva) / 100);
+  totais(linhas, taxa = N(P().iva)) {
+    const base = cent(linhas.reduce((s, l) => s + cent(N(l.qtd) * N(l.preco)), 0)), iva = cent(base * taxa / 100);
     return { base, iva, total: cent(base + iva) };
   },
   linhaHtml(l = { tipo: 'transporte', qtd: 0 }) {
@@ -91,6 +91,19 @@ const Comercial = {
       <label>Preço (€)<input type="number" data-l="preco" min="0" step="0.01" inputmode="decimal" value="${l.preco ?? ''}" placeholder="tabela"></label>
       <button type="button" class="tirar-linha" data-tirar-linha aria-label="Tirar linha">✕ Tirar</button></div></div>`;
   },
+  // Linhas feitas a partir dos campos simples (km ou valor, e portagens)
+  linhasAuto() {
+    const f = Object.fromEntries(new FormData($('#formOrc'))), c = Clientes.fichaPorNome(f.cliente), out = [], porKm = f.modo === 'km';
+    const tabela = N(c?.precoHabitual) || N(P().precoObjetivo), rota = [f.origem.trim(), f.destino.trim()].filter(Boolean).join(' - ');
+    $('#formOrc').elements.precoKm.placeholder = `${num(tabela, 2)} (o seu preço)`;
+    $('#orcPorKm').hidden = !porKm; $('#orcPorValor').hidden = porKm;
+    const d = 'Transporte de mercadoria' + (rota ? ` (${rota})` : '');
+    if (porKm && N(f.km) > 0) out.push({ tipo: 'transporte', auto: true, descricao: d, unidade: 'km', qtd: N(f.km), preco: f.precoKm === '' ? tabela : N(f.precoKm) });
+    if (!porKm && N(f.valor) > 0) out.push({ tipo: 'acordado', auto: true, descricao: d, unidade: 'un.', qtd: 1, preco: N(f.valor) });
+    if (N(f.portagens) > 0) out.push({ tipo: 'outro', auto: true, descricao: 'Portagens', unidade: 'un.', qtd: 1, preco: N(f.portagens) });
+    return out;
+  },
+  linhasTodas() { return [...this.linhasAuto(), ...this.linhasDoForm()]; },
   linhasDoForm() {
     const c = Clientes.fichaPorNome($('#formOrc').elements.cliente.value);
     return [...$$('#linhasOrc .linha-orc')].map((d) => {
@@ -101,34 +114,48 @@ const Comercial = {
     });
   },
   previewOrc() {
-    const ls = this.linhasDoForm(), t = this.totais(ls), c = this.custo();
+    const f = $('#formOrc').elements, ls = this.linhasTodas(), taxa = N(f.iva.value), t = this.totais(ls, taxa), c = this.custo();
+    const leva = Math.max(0, ...dados.carrinhas.map(cargaUtilDe)), pesada = leva > 0 && N(f.pesoKg.value) > leva;
+    $('#avisoOrc').hidden = !pesada; $('#avisoOrc').textContent = pesada ? `⛔ ${num(f.pesoKg.value)} kg é mais do que a carrinha leva (${num(leva)} kg).` : '';
     const km = ls.filter((l) => l.tipo === 'transporte').reduce((s, l) => s + N(l.qtd), 0);
-    $('#totalOrc').innerHTML = t.base ? `Sem IVA: <b>${euro(t.base)}</b> · IVA ${num(P().iva)}%: ${euro(t.iva)} · Total: <b>${euro(t.total)}</b>`
+    $('#totalOrc').innerHTML = t.base ? `Sem IVA: <b>${euro(t.base)}</b> · IVA ${num(taxa)}%: ${euro(t.iva)} · Total: <b>${euro(t.total)}</b>`
       + (km && c.km != null ? `<br><small>Só para si: custo estimado ${euro(km * c.km)} (${num(km)} km com carga) · sobra <b class="${cls(t.base - km * c.km)}">${euro(t.base - km * c.km)}</b></small>` : '') : '';
   },
   abrirOrc(cid, id) {
     const o = this.cli(cid)?.orcamentos?.find((x) => x.id === id), f = $('#formOrc');
     if (!o) return;
     this.orcEdit = { cid, id };
-    ['data', 'validade', 'obra', 'notas'].forEach((k) => { f.elements[k].value = o[k] ?? ''; });
+    f.reset();
+    ['data', 'validade', 'notas', 'origem', 'destino', 'dataServico', 'mercadoria', 'pesoKg'].forEach((k) => { f.elements[k].value = o[k] || ''; });
+    if (!o.origem && !o.destino && o.obra) f.elements.destino.value = o.obra;
+    const cl = this.cli(cid), km = o.linhas.find((l) => l.auto && l.tipo === 'transporte'), vl = o.linhas.find((l) => l.auto && l.tipo === 'acordado'), pt = o.linhas.find((l) => l.auto && l.descricao === 'Portagens');
+    f.elements.email.value = cl.email || ''; f.elements.telefone.value = cl.telefone || ''; f.elements.iva.value = N(o.ivaTaxa);
+    f.querySelector(`[name=modo][value=${vl ? 'valor' : 'km'}]`).checked = true;
+    if (km) { f.elements.km.value = km.qtd; f.elements.precoKm.value = km.preco; }
+    if (vl) f.elements.valor.value = vl.preco;
+    if (pt) f.elements.portagens.value = pt.preco;
     f.elements.cliente.value = this.cli(cid).nome;
-    $('#linhasOrc').innerHTML = o.linhas.map((l) => this.linhaHtml(l)).join('');
+    $('#linhasOrc').innerHTML = o.linhas.filter((l) => !l.auto).map((l) => this.linhaHtml(l)).join('');
     $('#tituloOrc').textContent = `✏️ A editar ${o.numero}`; $('#cancelarOrc').hidden = false; this.previewOrc();
     f.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   limparOrc() {
     const f = $('#formOrc'); f.reset(); this.orcEdit = null; f.elements.data.value = hojeISO(); f.elements.validade.value = N(P().validadeOrc) || 30;
-    $('#linhasOrc').innerHTML = this.linhaHtml(); $('#tituloOrc').textContent = 'Novo orçamento'; $('#cancelarOrc').hidden = true; this.previewOrc();
+    f.elements.iva.value = N(P().iva); $('#linhasOrc').innerHTML = ''; $('#tituloOrc').textContent = 'Novo orçamento'; $('#cancelarOrc').hidden = true; this.previewOrc();
   },
   guardarOrc() {
-    const f = Object.fromEntries(new FormData($('#formOrc'))), linhas = this.linhasDoForm().filter((l) => l.qtd > 0);
-    if (!linhas.length || linhas.some((l) => !l.descricao || !(l.preco > 0))) { aviso('Preencha a quantidade, a descrição e o preço de cada linha.'); return; }
+    const f = Object.fromEntries(new FormData($('#formOrc'))), linhas = this.linhasTodas().filter((l) => l.auto || l.qtd > 0 || l.preco > 0 || l.descricao);
+    if (!linhas.length) { aviso(f.modo === 'km' ? 'Escreva os km com carga.' : 'Escreva o valor do transporte.'); return; }
+    if (linhas.some((l) => !l.descricao || !(l.qtd > 0) || !(l.preco > 0))) { aviso('Falta a descrição, a quantidade ou o preço de um valor.'); return; }
     const c = this.ficha(f.cliente), ant = this.orcEdit && this.cli(this.orcEdit.cid)?.orcamentos?.find((x) => x.id === this.orcEdit.id);
     const o = { id: ant?.id || novoId(), numero: ant?.numero || this.numeroOrc(f.data), estado: ant?.estado || 'Rascunho', enviadoEm: ant?.enviadoEm || null,
-      data: f.data, validade: N(f.validade) || 30, obra: f.obra.trim(), notas: f.notas.trim(), linhas, ivaTaxa: N(P().iva), ...this.totais(linhas) };
+      data: f.data, validade: N(f.validade) || 30, obra: [f.origem.trim(), f.destino.trim()].filter(Boolean).join(' - '), origem: f.origem.trim(), destino: f.destino.trim(), dataServico: f.dataServico, mercadoria: f.mercadoria.trim(), pesoKg: N(f.pesoKg),
+      notas: f.notas.trim(), linhas, ivaTaxa: N(f.iva), ...this.totais(linhas, N(f.iva)) };
+    if (f.email.trim()) c.email = f.email.trim();
+    if (f.telefone.trim()) c.telefone = f.telefone.trim();
     if (ant) { const de = this.cli(this.orcEdit.cid); de.orcamentos = de.orcamentos.filter((x) => x.id !== o.id); }
     c.orcamentos = [...(c.orcamentos || []), o];
-    this.limparOrc(); guardar(); desenhar(); aviso(`📝 Orçamento ${o.numero} guardado`);
+    this.limparOrc(); guardar(); desenhar(); this.verOrc(c.id, o.id);
   },
   mudarOrc(cid, id) {
     const c = this.cli(cid), o = c.orcamentos.find((x) => x.id === id), ks = Object.keys(ESTADOS_ORC);
@@ -164,14 +191,25 @@ const Comercial = {
     const img = $('#impressao img'), ir = () => setTimeout(() => window.print(), 60);
     if (img.complete) ir(); else { img.onload = ir; img.onerror = ir; }
   },
-  pdfOrc(cid, id) {
-    const c = this.cli(cid), o = c.orcamentos.find((x) => x.id === id), l = (a, b, k = '') => `<div class="l ${k}"><span>${a}</span><b>${b}</b></div>`;
-    this.imprimir(`<h1>Orçamento ${esc(o.numero)}</h1><div class="duas"><div><b>Cliente</b><br>${[c.nome, c.nif && 'NIF ' + c.nif, c.morada, c.contacto && 'A/c ' + c.contacto].filter(Boolean).map(esc).join('<br>')}</div>
-      <div><b>Data:</b> ${dataPT(o.data)}<br><b>Válido até:</b> ${dataPT(somaDias(o.data, o.validade))}${o.obra ? `<br><b>Serviço:</b> ${esc(o.obra)}` : ''}</div></div>
-      <table><tr><th>Serviço</th><th>Qtd.</th><th>Preço</th><th>Total</th></tr>${o.linhas.map((x) => `<tr><td>${esc(x.descricao)}</td><td>${num(x.qtd, x.qtd % 1 ? 2 : 0)} ${x.unidade}</td><td>${euro(x.preco)}</td><td>${euro(cent(x.qtd * x.preco))}</td></tr>`).join('')}</table>
-      <div class="tot">${l('Total sem IVA', euro(o.base))}${l(`IVA (${num(o.ivaTaxa)}%)`, euro(o.iva))}${l('TOTAL', euro(o.total), 'forte')}</div>
-      ${o.notas ? `<h2>Notas</h2><p style="white-space:pre-wrap">${esc(o.notas)}</p>` : ''}<h2>Condições</h2><p style="white-space:pre-wrap">${esc(P().condOrc)}</p>
-      <div class="assin"><div>Transportes Freitas</div><div>Aceite pelo cliente (assinatura e data)</div></div><footer>Este documento é um orçamento. Não serve de fatura.</footer>`);
+  // Mostra o orçamento pronto e deixa enviar o PDF (Email, WhatsApp, Ficheiros…)
+  async verOrc(cid, id) {
+    const c = this.cli(cid), o = c?.orcamentos?.find((x) => x.id === id); if (!o) return;
+    try { await OrcPdf.preparar(); } catch (e) { /* sai sem logótipo */ }
+    const pags = OrcPdf.desenho(c, o), nome = `Orcamento ${String(o.numero).replace('/', '-')} Transportes Freitas.pdf`;
+    this.pronto = { cid, id, ficheiro: new File([OrcPdf.paraPdf(pags, `Orçamento ${o.numero}`)], nome, { type: 'application/pdf' }) };
+    $('#orcTitulo').textContent = `📝 Orçamento ${o.numero} pronto`;
+    $('#orcFalta').hidden = !!P().empNif; $('#orcFalta').textContent = 'Falta o NIF da empresa. Quando o tiver, escreva-o em Mais → Dados da empresa.';
+    $('#orcVer').replaceChildren(...pags.map((g) => OrcPdf.paraCanvas(g))); $('#caixaOrc').hidden = false; $('#caixaOrc').scrollTop = 0;
+  },
+  async enviarPdf() {
+    const { cid, id, ficheiro } = this.pronto, c = this.cli(cid), o = c?.orcamentos?.find((x) => x.id === id); if (!o) return;
+    if (navigator.canShare?.({ files: [ficheiro] })) {
+      try { await navigator.share({ files: [ficheiro], title: `Orçamento ${o.numero}` }); } catch (e) { if (e.name !== 'AbortError') aviso('❌ Não foi possível partilhar o PDF.'); return; }
+    } else {
+      const u = URL.createObjectURL(ficheiro); Object.assign(document.createElement('a'), { href: u, download: ficheiro.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+    }
+    $('#caixaOrc').hidden = true;
+    if (o.estado === 'Rascunho' && confirm(`Enviou o orçamento ${o.numero} ao cliente?`)) { this.enviado(c, o); guardar(); desenhar(); }
   },
   desenharOrc() {
     const pode2 = pode('precos') && this.gere();
@@ -343,6 +381,12 @@ const Comercial = {
 $('#formOrc').addEventListener('input', () => Comercial.previewOrc());
 $('#formOrc').addEventListener('submit', (e) => { e.preventDefault(); Comercial.guardarOrc(); });
 $('#maisLinha').addEventListener('click', () => { $('#linhasOrc').insertAdjacentHTML('beforeend', Comercial.linhaHtml({ tipo: 'outro', qtd: 1 })); Comercial.previewOrc(); });
+$('#formOrc').elements.cliente.addEventListener('change', (e) => {
+  const c = Clientes.fichaPorNome(e.target.value), f = $('#formOrc').elements;
+  if (c) { f.email.value ||= c.email || ''; f.telefone.value ||= c.telefone || ''; }
+});
+$('#orcEnviar').addEventListener('click', () => Comercial.enviarPdf());
+$('#orcFechar').addEventListener('click', () => { $('#caixaOrc').hidden = true; });
 $('#cancelarOrc').addEventListener('click', () => Comercial.limparOrc());
 $('#formEnt').addEventListener('input', () => Comercial.previewEnt());
 $('#formEnt').addEventListener('submit', (e) => { e.preventDefault(); Comercial.guardarEnt(); });
@@ -363,11 +407,11 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.orc) {
-    if (d.orc === 'pdf') Comercial.pdfOrc(d.cid, d.id);
+    if (d.orc === 'pdf') Comercial.verOrc(d.cid, d.id);
     else if (d.orc === 'editar') Comercial.abrirOrc(d.cid, d.id);
     else if (d.orc === 'estado') Comercial.mudarOrc(d.cid, d.id);
     else if (d.orc === 'apagar') { if (confirm('Apagar este orçamento?')) { const c = Comercial.cli(d.cid); c.orcamentos = c.orcamentos.filter((o) => o.id !== d.id); if (Comercial.orcEdit?.id === d.id) Comercial.limparOrc(); guardar(); desenhar(); aviso('Apagado'); } }
-    else if (d.orc === 'entrega') { const c = Comercial.cli(d.cid), o = c.orcamentos.find((x) => x.id === d.id); Comercial.limparEnt(); abrirSub('entregas', '#formEnt'); $('#formEnt').elements.cliente.value = c.nome; $('#formEnt').elements.obra.value = o.obra || ''; }
+    else if (d.orc === 'entrega') { const c = Comercial.cli(d.cid), o = c.orcamentos.find((x) => x.id === d.id); Comercial.limparEnt(); abrirSub('entregas', '#formEnt'); $('#formEnt').elements.cliente.value = c.nome; const fe = $('#formEnt').elements; fe.origem.value = o.origem || ''; fe.obra.value = o.destino || o.obra || ''; fe.material.value = o.mercadoria || ''; fe.pesoKg.value = o.pesoKg || ''; if (o.dataServico) fe.data.value = o.dataServico; fe.contactoTel.value = c.telefone || ''; }
     else Comercial.enviarOrc(d.cid, d.id, d.orc);
   } else if (d.ent) Comercial.acaoEnt(d.ent, d.cid, d.id);
   else if (d.contacto) { Comercial.contacto = Comercial.contacto === d.contacto ? null : d.contacto; Comercial.desenharContactos(); }

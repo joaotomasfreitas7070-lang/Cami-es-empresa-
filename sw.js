@@ -1,9 +1,9 @@
 // Guarda uma cópia do site no dispositivo para abrir sem internet.
 // Estratégia: tenta sempre a versão mais recente da internet; sem rede usa a cópia.
-const CACHE = 'freitas-v26';
+const CACHE = 'freitas-v27';
 const FICHEIROS = [
-  './', 'index.html', 'style.css', 'app.js', 'equipa.js', 'ponto.js', 'rh.js', 'comercial.js', 'verificacao.js', 'config.js', 'manifest.webmanifest',
-  'img/capa.png', 'img/logo.png', 'img/logo-128.png', 'img/logo-simples.png', 'img/favicon.png', 'img/apple-touch-icon.png',
+  './', 'index.html', 'style.css', 'app.js', 'equipa.js', 'ponto.js', 'rh.js', 'pdf.js', 'comercial.js', 'verificacao.js', 'config.js', 'manifest.webmanifest',
+  'img/capa.png', 'img/logo.png', 'img/logo-128.png', 'img/logo-simples.png', 'img/favicon.png', 'img/icone-carrinha-180.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js',
 ];
 
@@ -49,7 +49,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { titulo: 'Transportes Freitas', corpo: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Transportes Freitas', {
-    body: d.corpo || '', icon: 'img/icon-192.png', badge: 'img/favicon.png', tag: d.tag || undefined,
+    body: d.corpo || '', icon: 'img/icone-carrinha-192.png', badge: 'img/favicon.png', tag: d.tag || undefined,
     renotify: !!d.tag, requireInteraction: !!d.urgente, data: { url: d.url || './' },
   }));
 });

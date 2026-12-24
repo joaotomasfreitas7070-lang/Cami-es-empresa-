@@ -649,3 +649,9 @@ textarea:focus { outline: 2px solid var(--marca); outline-offset: 1px; border-co
 .ponto .seletor.tres { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
 .ponto input[type=text] { width: 100%; margin-top: 8px; }
 #faltaAtualizar ol { margin: 8px 0 12px; padding-left: 20px; line-height: 1.6; }
+
+/* ============ Orçamento pronto ============ */
+#caixaOrc .caixa { max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
+#orcVer { overflow: auto; margin: 10px 0; border: 1px solid var(--borda); background: #777; }
+#caixaOrc #orcVer canvas { display: block; width: 100%; height: auto; aspect-ratio: 595 / 842; border: 0; border-radius: 0; }
+#orcVer canvas + canvas { margin-top: 8px; }

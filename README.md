@@ -26,7 +26,7 @@ Não é preciso correr nada no Supabase para o site funcionar.
 
 ## 📝 Orçamentos, contactos, entregas e assinatura (atualização 9)
 Não precisa de correr nada no Supabase. Código em `comercial.js`.
-- **Orçamentos** (Viagens → Orçamentos): numeração por ano, tabela de preços, IVA, PDF com logo, envio por email/WhatsApp e estado. Mostra só a quem vê preços quanto sobra.
+- **Orçamentos** (Viagens → Orçamentos, ou 📝 no Painel): recolha, entrega, km ou valor, portagens. **Gerar orçamento** numera, faz o PDF no telemóvel (`pdf.js`) e abre a partilha. Mostra só a quem vê preços quanto sobra.
 - **Contactos**: estado de cada empresa, histórico e data para voltar a ligar (aviso no Painel). Dá para colar uma lista.
 - **Entregas**: dia, hora, morada, acessos. Avisa de horas sobrepostas e de peso a mais. Passa a viagem com um toque.
 - **✍️ Assinatura** na viagem, com comprovativo em PDF. Avisa se as horas mudarem depois de assinadas.

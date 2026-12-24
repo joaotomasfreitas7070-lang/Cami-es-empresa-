@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#0d0f12">
   <title>Transportes Freitas</title>
   <link rel="icon" type="image/png" href="img/favicon.png">
-  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="apple-touch-icon" href="img/icone-carrinha-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -117,6 +117,7 @@
         <div class="atalhos">
           <button type="button" class="atalho" data-ir="equipa" data-foco="formOcorrencias">⚠️<span>Reportar problema</span></button>
           <button type="button" class="atalho" data-ir="equipa" data-foco="formFerias">🏖️<span>Pedir férias</span></button>
+          <button type="button" class="atalho" data-ir="viagens" data-foco="formOrc" data-perm="precos">📝<span>Orçamento</span></button>
           <button type="button" class="atalho" data-ir="viagens" data-perm="viagens_registar">🚚<span>Nova viagem</span></button>
           <button type="button" class="atalho" data-ir="abastecer" data-perm="abastecimentos_registar">⛽<span>Abastecer</span></button>
         </div>
@@ -340,16 +341,26 @@
         <form id="formOrc" class="formulario">
           <h3 class="tituloForm" id="tituloOrc">Novo orçamento</h3>
           <label>Cliente *<input type="text" name="cliente" list="sugClientes" required></label>
-          <div class="grid2"><label>Data<input type="date" name="data" required></label><label>Válido por (dias)<input type="number" name="validade" min="1" step="1" inputmode="numeric"></label></div>
-          <label>Serviço<input type="text" name="obra" placeholder="ex: 2 paletes de Felgueiras para Lisboa"></label>
+          <div class="grid2"><label>Email do cliente<input type="email" name="email"></label><label>Telefone<input type="tel" name="telefone"></label></div>
+          <div class="grid2"><label>Recolha<input type="text" name="origem" list="sugLocais" placeholder="ex: Felgueiras"></label><label>Entrega<input type="text" name="destino" list="sugLocais" placeholder="ex: Lisboa"></label></div>
+          <div class="grid3"><label>Dia<input type="date" name="dataServico"></label><label>Mercadoria<input type="text" name="mercadoria" list="sugMercadoria" placeholder="ex: 2 paletes"></label><label>Peso (kg)<input type="number" name="pesoKg" min="0" step="1" inputmode="numeric"></label></div>
+          <p class="aviso-peso" id="avisoOrc" hidden></p>
+          <div class="seletor" role="radiogroup" aria-label="Como cobra">
+            <label><input type="radio" name="modo" value="km" checked><span>Preço por km</span></label>
+            <label><input type="radio" name="modo" value="valor"><span>Valor acordado</span></label>
+          </div>
+          <div class="grid2" id="orcPorKm"><label>Km com carga<input type="number" name="km" min="0" step="1" inputmode="numeric"></label><label>Preço por km (€)<input type="number" name="precoKm" min="0" step="0.001" inputmode="decimal"></label></div>
+          <label id="orcPorValor" hidden>Valor do transporte, sem IVA (€)<input type="number" name="valor" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Portagens a cobrar à parte (€)<input type="number" name="portagens" min="0" step="0.01" inputmode="decimal" placeholder="em branco se já estão no preço"></label>
           <div id="linhasOrc"></div>
-          <div class="botoes espaco"><button type="button" id="maisLinha">➕ Outra linha</button></div>
+          <div class="botoes espaco"><button type="button" id="maisLinha">➕ Juntar outro valor</button></div>
           <label>Notas para o cliente<textarea name="notas" rows="2"></textarea></label>
+          <div class="grid3"><label>Data<input type="date" name="data" required></label><label>Válido (dias)<input type="number" name="validade" min="1" step="1" inputmode="numeric"></label><label>IVA (%)<input type="number" name="iva" min="0" step="1" inputmode="numeric"></label></div>
           <p class="info-receita" id="totalOrc"></p>
-          <button type="submit" class="principal">Guardar orçamento</button>
+          <button type="submit" class="principal">📄 Gerar orçamento</button>
           <button type="button" class="cancelar" id="cancelarOrc" hidden>Cancelar edição</button>
         </form>
-        <p class="ajuda">Toque no estado para o mudar. Para juntar o PDF ao email: 📄 PDF → partilhar → guardar em Ficheiros.</p>
+        <p class="ajuda">Toque em 📄 PDF para ver o orçamento e enviá-lo. Toque no estado para o mudar.</p>
         <div id="listaOrc" class="lista espaco"></div>
       </div>
 
@@ -1139,6 +1150,11 @@
   </div></div>
   <datalist id="sugMercadoria"><option value="Paletes"><option value="Caixas"><option value="Calçado"><option value="Têxteis"><option value="Móveis"><option value="Peças"><option value="Documentos"></datalist>
   <datalist id="sugDescarga"><option value="À mão"><option value="Porta-paletes"><option value="Empilhador do cliente"><option value="Cliente descarrega"></datalist>
+  <div id="caixaOrc" class="modal-ass" hidden><div class="caixa">
+    <h2 id="orcTitulo"></h2><p class="aviso-peso" id="orcFalta" hidden></p>
+    <div id="orcVer"></div>
+    <div class="botoes"><button type="button" class="principal" id="orcEnviar">📤 Enviar ou guardar PDF</button><button type="button" id="orcFechar">Fechar</button></div>
+  </div></div>
   <div id="impressao"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
@@ -1146,6 +1162,7 @@
   <script src="equipa.js"></script>
   <script src="ponto.js"></script>
   <script src="rh.js"></script>
+  <script src="pdf.js"></script>
   <script src="comercial.js"></script>
   <script src="verificacao.js"></script>
 </body>
