@@ -182,39 +182,30 @@ const Comercial = {
     else location.href = `mailto:${c.email || ''}?subject=${encodeURIComponent(`Orçamento ${o.numero} – Transportes Freitas`)}&body=${encodeURIComponent(t)}`;
     setTimeout(() => { if (o.estado === 'Rascunho' && confirm(`Enviou o orçamento ${o.numero}?`)) { this.enviado(c, o); guardar(); desenhar(); } }, 1200);
   },
-  cabecalho() {
-    const p = P();
-    return `<header class="doc"><img src="img/logo-simples.png" alt="Transportes Freitas"><div>${[p.empNif && 'NIF ' + esc(p.empNif), p.empMorada && esc(p.empMorada), p.empTelefone && 'Tel.: ' + esc(p.empTelefone), p.empEmail && esc(p.empEmail), p.empAlvara && 'Alvará ' + esc(p.empAlvara)].filter(Boolean).join('<br>')}</div></header>`;
-  },
-  imprimir(corpo) {
-    $('#impressao').innerHTML = `${Relatorios.estilo}<style>.rel header.doc{justify-content:space-between;align-items:flex-end}.rel header.doc img{width:230px;height:auto}.rel header.doc div{text-align:right;color:#444}.rel .duas{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0}.rel .tot{margin-left:auto;width:55%}.rel svg.assinado{width:220px;height:90px}</style><div class="rel" style="font-size:12px">${this.cabecalho()}${corpo}</div>`;
-    const img = $('#impressao img'), ir = () => setTimeout(() => window.print(), 60);
-    if (img.complete) ir(); else { img.onload = ir; img.onerror = ir; }
-  },
   // Mostra o orçamento pronto e deixa enviar o PDF (Email, WhatsApp, Ficheiros…)
   async verOrc(cid, id) {
     const c = this.cli(cid), o = c?.orcamentos?.find((x) => x.id === id); if (!o) return;
-    // o logótipo nunca pode prender o PDF: ao fim de 3 segundos sai sem ele
-    try { await Promise.race([OrcPdf.preparar(), new Promise((ok) => setTimeout(ok, 3000))]); } catch (e) { /* sai sem logótipo */ }
+    await OrcPdf.pronto();
     try { this.mostrarOrc(c, o); } catch (e) { aviso('❌ Não consegui gerar o PDF: ' + (e.message || e)); }
   },
   mostrarOrc(c, o) {
-    const cid = c.id, id = o.id;
-    const pags = OrcPdf.desenho(c, o), nome = `Orcamento ${String(o.numero).replace('/', '-')} Transportes Freitas.pdf`;
-    this.pronto = { cid, id, ficheiro: new File([OrcPdf.paraPdf(pags, `Orçamento ${o.numero}`)], nome, { type: 'application/pdf' }) };
-    $('#orcTitulo').textContent = `📝 Orçamento ${o.numero} pronto`;
-    $('#orcFalta').hidden = !!P().empNif; $('#orcFalta').textContent = 'Falta o NIF da empresa. Quando o tiver, escreva-o em Mais → Dados da empresa.';
-    $('#orcVer').replaceChildren(...pags.map((g) => OrcPdf.paraCanvas(g))); $('#caixaOrc').hidden = false; $('#caixaOrc').scrollTop = 0;
+    this.mostrarPdf({ titulo: `📝 Orçamento ${o.numero} pronto`, nome: `Orcamento ${String(o.numero).replace('/', '-')} Transportes Freitas.pdf`, pags: OrcPdf.desenho(c, o),
+      nota: (P().empNif ? '' : 'Falta o NIF da empresa: escreva-o em Mais → Dados da empresa. ') + 'Com a empresa aberta, confirme com o contabilista se os orçamentos têm de sair do programa de faturação certificado.',
+      depois: () => { if (o.estado === 'Rascunho' && confirm(`Enviou o orçamento ${o.numero} ao cliente?`)) { this.enviado(c, o); guardar(); desenhar(); } } });
+  },
+  mostrarPdf({ titulo, nome, pags, pw = 595, ph = 842, nota = '', depois = null }) {
+    this.pronto = { depois, titulo, ficheiro: new File([OrcPdf.paraPdf(pags, titulo, pw, ph)], nome, { type: 'application/pdf' }) };
+    $('#orcTitulo').textContent = titulo; $('#orcFalta').hidden = !nota; $('#orcFalta').textContent = nota;
+    $('#orcVer').replaceChildren(...pags.map((g) => OrcPdf.paraCanvas(g, pw, ph))); $('#caixaOrc').hidden = false; $('#orcVer').scrollTop = 0;
   },
   async enviarPdf() {
-    const { cid, id, ficheiro } = this.pronto, c = this.cli(cid), o = c?.orcamentos?.find((x) => x.id === id); if (!o) return;
+    const { ficheiro, depois } = this.pronto;
     if (navigator.canShare?.({ files: [ficheiro] })) {
-      try { await navigator.share({ files: [ficheiro], title: `Orçamento ${o.numero}` }); } catch (e) { if (e.name !== 'AbortError') aviso('❌ Não foi possível partilhar o PDF.'); return; }
+      try { await navigator.share({ files: [ficheiro], title: ficheiro.name.replace('.pdf', '') }); } catch (e) { if (e.name !== 'AbortError') aviso('❌ Não foi possível partilhar o PDF.'); return; }
     } else {
       const u = URL.createObjectURL(ficheiro); Object.assign(document.createElement('a'), { href: u, download: ficheiro.name }).click(); setTimeout(() => URL.revokeObjectURL(u), 30000);
     }
-    $('#caixaOrc').hidden = true;
-    if (o.estado === 'Rascunho' && confirm(`Enviou o orçamento ${o.numero} ao cliente?`)) { this.enviado(c, o); guardar(); desenhar(); }
+    $('#caixaOrc').hidden = true; depois?.();
   },
   desenharOrc() {
     const pode2 = pode('precos') && this.gere();
@@ -357,7 +348,7 @@ const Comercial = {
   comprovativo(vid) {
     const v = dados.viagens.find((x) => x.id === vid), a = v?.assinatura; if (!a) return;
     const c = Clientes.fichaPorNome(v.cliente || ''), caminho = /^[ML0-9 .-]*$/.test(a.d) ? a.d : '';
-    this.imprimir(`<h1>Comprovativo de entrega</h1><div class="duas"><div><b>Cliente</b><br>${esc(v.cliente || '—')}${c?.nif ? '<br>NIF ' + esc(c.nif) : ''}</div><div><b>Data:</b> ${dataPT(v.data)}<br><b>Carrinha:</b> ${esc(nomeCarrinha(v.carrinhaId) || '—')}</div></div>
+    OrcPdf.abrir('Comprovativo de entrega', `${v.cliente || 'Cliente'} · ${dataPT(v.data)}`, `<div class="duas"><div><b>Cliente</b><br>${esc(v.cliente || '—')}${c?.nif ? '<br>NIF ' + esc(c.nif) : ''}</div><div><b>Data:</b> ${dataPT(v.data)}<br><b>Carrinha:</b> ${esc(nomeCarrinha(v.carrinhaId) || '—')}</div></div>
       <table><tr><th>Descrição</th><th>Valor</th></tr>${[['Recolha', v.origem], ['Entrega', v.destino], ['Material', v.material], ['Peso', pesoDe(a) ? num(pesoDe(a)) + ' kg' : ''], ['Descarga', v.descarga], ['Horas de serviço', a.horas ? num(a.horas, 2) + ' h' : ''], ['Notas', v.notas]].filter((x) => x[1]).map(([k, x]) => `<tr><td>${k}</td><td style="white-space:normal">${esc(x)}</td></tr>`).join('')}</table>
       <p>Confirmo que recebi o material e o serviço acima descritos.</p><svg class="assinado" viewBox="0 0 600 240"><path d="${caminho}" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/></svg>
       <p><b>${esc(a.nome)}</b><br>Assinado em ${new Date(a.em).toLocaleString('pt-PT')}</p><footer>Não serve de fatura nem de guia de transporte.</footer>`);

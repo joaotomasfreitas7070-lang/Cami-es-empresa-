@@ -481,36 +481,7 @@ const Clientes = {
 
 /* ===================== RELATÓRIOS (PDF) ===================== */
 const Relatorios = {
-  estilo: `<style>
-    @page { margin: 12mm; }
-    .rel { font-family: Inter, Arial, sans-serif; color: #111; font-size: 11px; }
-    .rel header { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid #e10600; padding-bottom: 8px; margin-bottom: 12px; }
-    .rel header img { width: 56px; height: 56px; }
-    .rel h1 { font-size: 18px; margin: 0; } .rel h1 small { display: block; font-size: 11px; color: #555; font-weight: 600; }
-    .rel h2 { font-size: 13px; margin: 16px 0 6px; border-left: 4px solid #e10600; padding-left: 6px; }
-    .rel table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
-    .rel th, .rel td { border-bottom: 1px solid #ddd; padding: 4px 5px; text-align: right; white-space: nowrap; }
-    .rel th { background: #f2f2f2; font-size: 10px; text-transform: uppercase; }
-    .rel th:first-child, .rel td:first-child { text-align: left; white-space: normal; }
-    .rel tr.t td { font-weight: 800; background: #f7f7f7; }
-    .rel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
-    .rel .l { display: flex; justify-content: space-between; border-bottom: 1px dotted #ccc; padding: 3px 0; }
-    .rel .l.forte { font-weight: 800; border-bottom: 2px solid #111; }
-    .rel footer { margin-top: 18px; color: #777; font-size: 9px; border-top: 1px solid #ddd; padding-top: 6px; }
-    .rel .nota { color: #555; font-size: 9.5px; }
-    .rel .assin { margin-top: 40px; display: flex; justify-content: space-between; gap: 40px; }
-    .rel .assin div { flex: 1; border-top: 1px solid #111; padding-top: 4px; text-align: center; }
-  </style>`,
-
-  imprimir(titulo, sub, corpo) {
-    const emp = (typeof Equipa !== 'undefined' && Equipa.empresa?.nome) || 'Transportes Freitas';
-    $('#impressao').innerHTML = `${this.estilo}<div class="rel"><header><img src="img/icone-carrinha-192.png" alt="">
-      <h1>${esc(titulo)}<small>${esc(emp)} · ${esc(sub)}</small></h1></header>${corpo}
-      <footer>Gerado em ${new Date().toLocaleString('pt-PT')} pelo site de gestão da ${esc(emp)}.</footer></div>`;
-    const img = $('#impressao img');
-    const ir = () => setTimeout(() => window.print(), 60);
-    if (img && !img.complete) { img.onload = ir; img.onerror = ir; } else ir();
-  },
+  imprimir(titulo, sub, corpo) { OrcPdf.abrir(titulo, sub, corpo); },
 
   mensal() {
     const t = resumoPeriodo(), periodo = mes ? nomeMes(mes) : 'todo o período';
@@ -557,7 +528,7 @@ const Relatorios = {
         <td>${euro(v.subF + v.subN)}</td><td>${euro(v.bruto)}</td><td>${euro(v.ssTrab)}</td><td>${euro(v.irs)}</td><td>${euro(v.sa)}</td><td>${euro(v.adiant)}</td>
         <td><b>${euro(v.liquido)}</b></td><td>${euro(v.ssEmp + v.fct + v.seg)}</td><td><b>${euro(v.custo)}</b></td></tr>`;
     }).join('');
-    return `<table><tr><th>Nome</th><th>Dias/Faltas</th><th>Base</th><th>H. extra</th><th>Subsídios</th><th>Bruto</th><th>SS trab.</th><th>IRS</th><th>Sub. alim.</th>
+    return `<table><tr><th>Nome</th><th>Dias / faltas</th><th>Base</th><th>H. extra</th><th>Subsídios</th><th>Bruto</th><th>SS trab.</th><th>IRS</th><th>Sub. alim.</th>
       <th>Adiant.</th><th>A receber</th><th>Encargos</th><th>Custo empresa</th></tr>${rows}
       <tr class="t"><td>Total</td><td></td><td>${euro(tot.base)}</td><td>${euro(tot.he)}</td><td>${euro(tot.subF + tot.subN)}</td><td>${euro(tot.bruto)}</td><td>${euro(tot.ssTrab)}</td>
       <td>${euro(tot.irs)}</td><td>${euro(tot.sa)}</td><td>${euro(tot.adiant)}</td><td>${euro(tot.liquido)}</td><td>${euro(tot.ssEmp + tot.fct + tot.seg)}</td><td>${euro(tot.custo)}</td></tr></table>

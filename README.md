@@ -15,6 +15,7 @@ Site simples para gerir a empresa de transportes. Substitui as folhas Excel de c
 
 ## 📱 Organização no telemóvel (atualização 12)
 Código em `organizar.js` (só mexe na apresentação, não nos dados).
+- Todos os documentos (orçamento, relatório do mês, recibos, mapas e comprovativos) saem em PDF com o logótipo, por `pdf.js`. `window.print()` não funciona no site instalado no iPhone.
 - Barra de baixo: Painel, Viagens, Clientes, Gastos e Mais. *Clientes* e *Gastos* juntam páginas que já existiam (`viagens`, `abastecer`, `despesas`).
 - Painel: *Hoje* (lucro, atalhos, 3 avisos, quem deve), *Contas do mês* e *Evolução*.
 - Formulários fechados: abrem com o botão "Novo…" ou ao editar. Um formulário novo deve entrar na lista `FORMS`.
