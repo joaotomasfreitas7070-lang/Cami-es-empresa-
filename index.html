@@ -92,10 +92,12 @@
   <nav class="abas" id="abas">
     <button data-aba="painel" class="ativa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Painel</span></button>
     <button data-aba="viagens" data-perm="viagens_registar|viagens_ver_todas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Viagens</span></button>
-    <button data-aba="abastecer" data-perm="abastecimentos_registar|abastecimentos_todos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6M14 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg><span>Abastecer</span></button>
-    <button data-aba="despesas" data-perm="despesas_registar|financeiro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg><span>Despesas</span></button>
+    <button data-grupo="clientes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg><span>Clientes</span></button>
+    <button data-grupo="gastos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg><span>Gastos</span></button>
+    <button class="fora" data-aba="abastecer" data-perm="abastecimentos_registar|abastecimentos_todos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M6 8h6M14 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg><span>Abastecer</span></button>
+    <button class="fora" data-aba="despesas" data-perm="despesas_registar|financeiro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg><span>Despesas</span></button>
     <button data-aba="equipa"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c.5-.1 1-.2 1.5-.2 2.8 0 5 2.2 5 5"/></svg><span>Equipa</span><b class="num-aba" id="numEquipa" hidden></b></button>
-    <button data-aba="mais"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Mais</span></button>
+    <button data-aba="mais"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Mais</span><b class="num-aba" id="numMais" hidden></b></button>
   </nav>
 
   <main>
@@ -106,27 +108,41 @@
         <button type="button" class="btnExportar">Guardar cópia agora</button>
       </div>
 
-      <div id="blocoAvisos" hidden>
-        <div id="listaAvisos" class="avisos"></div>
+      <div class="subnav tres" data-subnav="painel" data-perm="financeiro">
+        <button type="button" class="chip" data-sub="hoje">Hoje</button>
+        <button type="button" class="chip" data-sub="mes">Contas do mês</button>
+        <button type="button" class="chip" data-sub="evolucao">Evolução</button>
       </div>
-
+      <div class="sub-painel" data-sub-painel="hoje">
       <div id="saudacao" class="saudacao" hidden></div>
-
+      <button type="button" id="resumoMes" class="resumo-mes" data-perm="financeiro"></button>
+      <div class="atalhos quatro" data-perm="financeiro">
+        <button type="button" class="atalho" data-ir="viagens" data-foco="formViagens">🚚<span>Viagem</span></button>
+        <button type="button" class="atalho" data-ir="viagens" data-foco="formOrc">📝<span>Orçamento</span></button>
+        <button type="button" class="atalho" data-ir="abastecer" data-foco="formAbastecer">⛽<span>Gasóleo</span></button>
+        <button type="button" class="atalho" data-ir="despesas" data-foco="formDespesas">💸<span>Despesa</span></button>
+      </div>
       <div id="painelPessoal" data-sem-perm="financeiro" hidden>
         <div class="cartoes" id="cartoesPessoais"></div>
         <div class="atalhos">
           <button type="button" class="atalho" data-ir="equipa" data-foco="formOcorrencias">⚠️<span>Reportar problema</span></button>
           <button type="button" class="atalho" data-ir="equipa" data-foco="formFerias">🏖️<span>Pedir férias</span></button>
           <button type="button" class="atalho" data-ir="viagens" data-foco="formOrc" data-perm="precos">📝<span>Orçamento</span></button>
-          <button type="button" class="atalho" data-ir="viagens" data-perm="viagens_registar">🚚<span>Nova viagem</span></button>
-          <button type="button" class="atalho" data-ir="abastecer" data-perm="abastecimentos_registar">⛽<span>Abastecer</span></button>
+          <button type="button" class="atalho" data-ir="viagens" data-foco="formViagens" data-perm="viagens_registar">🚚<span>Nova viagem</span></button>
+          <button type="button" class="atalho" data-ir="abastecer" data-foco="formAbastecer" data-perm="abastecimentos_registar">⛽<span>Abastecer</span></button>
         </div>
       </div>
 
-      <div id="painelPonto"></div>
+      <div id="painelPonto" data-sem-perm="financeiro"></div>
+      <div id="blocoAvisos" hidden>
+        <h2>A tratar <span class="conta" id="contaAvisos"></span></h2>
+        <div id="listaAvisos" class="avisos"></div>
+        <button type="button" class="ver-mais" id="maisAvisos" hidden></button>
+      </div>
       <div id="painelBlocos" class="painel-blocos"></div>
+      </div>
 
-      <div data-perm="financeiro" class="painel-fin">
+      <div class="sub-painel" data-sub-painel="mes"><div data-perm="financeiro" class="painel-fin">
       <div class="cartoes">
         <div class="cartao verde"><small>Receita</small><strong id="totReceita">0 €</strong></div>
         <div class="cartao vermelho"><small>Gastos</small><strong id="totGastos">0 €</strong></div>
@@ -162,6 +178,13 @@
       </div>
       <p class="ajuda pf-ajuda-zip">O ZIP junta as faturas, os CMR, as guias e as fotos das viagens do mês, mais as folhas de Excel. No iPhone pode enviá-lo logo por email ou WhatsApp.</p>
 
+      <div class="pf-dinheiro">
+      <h2>Para onde vai o dinheiro</h2>
+      <div id="categoriasPainel" class="barras"></div>
+      </div>
+      </div></div>
+
+      <div class="sub-painel" data-sub-painel="evolucao"><div data-perm="financeiro" class="painel-fin">
       <div class="pf-meses">
       <h2>Todos os meses</h2>
       <p class="ajuda">Toque num mês para o abrir.</p>
@@ -183,11 +206,7 @@
       <p class="ajuda">Lucro das viagens (receita menos gasóleo, portagens, comida e outros), antes dos custos fixos.</p>
       </div>
 
-      <div class="pf-dinheiro">
-      <h2>Para onde vai o dinheiro</h2>
-      <div id="categoriasPainel" class="barras"></div>
-      </div>
-      </div>
+      </div></div>
     </section>
 
     <!-- ================= VIAGENS ================= -->
@@ -197,8 +216,8 @@
         <button type="button" class="chip" data-sub="entregas">📦 Entregas</button>
         <button type="button" class="chip" data-sub="verificacao">✅ Verificação</button>
         <button type="button" class="chip" data-sub="orcamentos" data-perm="precos">📝 Orçamentos</button>
-        <button type="button" class="chip" data-sub="contactos" data-perm="clientes">📞 Contactos</button>
         <button type="button" class="chip" data-sub="clientes">🏢 Clientes</button>
+        <button type="button" class="chip" data-sub="contactos" data-perm="clientes">📞 Contactos</button>
       </div>
       <div class="sub-painel" data-sub-painel="viagens">
       <form id="formViagens" class="formulario">
@@ -243,7 +262,7 @@
             <label><span id="rotKmExtra">Km a cobrar</span><input type="number" name="kmExtra" min="0" step="1" inputmode="numeric"></label>
             <label>Preço por km extra (€)<input type="number" name="precoKmExtra" min="0" step="0.01" inputmode="decimal"></label>
           </div>
-          <p class="ajuda">Deixe os preços em branco para usar a tabela (⚙️ Mais → Parâmetros).</p>
+          <p class="ajuda">Deixe os preços em branco para usar a tabela (⚙️ Mais → Preços e ordenado).</p>
         </div>
         <label id="campoPrecoKm">Preço por km carregado (€)<input type="number" name="precoKm" min="0" step="0.001" inputmode="decimal" placeholder="ex: 0,70"></label>
         <label id="campoReceita" hidden>Valor acordado da viagem (€)<input type="number" name="receita" min="0" step="0.01" inputmode="decimal" placeholder="ex: 350"></label>
@@ -254,6 +273,7 @@
           <label>Comida (€)<input type="number" name="alimentacao" min="0" step="0.01" inputmode="decimal"></label>
           <label>Outros (€)<input type="number" name="outros" min="0" step="0.01" inputmode="decimal"></label>
         </div>
+        <details class="opcional"><summary>📎 Fatura, notas e documentos</summary>
         <div data-perm="precos">
         <div class="grid2">
           <label>Nº fatura<input type="text" name="fatura"></label>
@@ -275,6 +295,7 @@
           <div id="anexosViagem" class="anexos"></div>
           <p class="ajuda">Só desta carga: CMR, contrato de transporte, comprovativos… Pode juntar vários.</p>
         </div>
+        </details>
 
         <div data-perm="precos">
         <div id="previewViagem" class="preview"></div>
@@ -354,8 +375,10 @@
           <label>Portagens a cobrar à parte (€)<input type="number" name="portagens" min="0" step="0.01" inputmode="decimal" placeholder="em branco se já estão no preço"></label>
           <div id="linhasOrc"></div>
           <div class="botoes espaco"><button type="button" id="maisLinha">➕ Juntar outro valor</button></div>
+          <details class="opcional"><summary>⚙️ Notas, validade e IVA</summary>
           <label>Notas para o cliente<textarea name="notas" rows="2"></textarea></label>
           <div class="grid3"><label>Data<input type="date" name="data" required></label><label>Válido (dias)<input type="number" name="validade" min="1" step="1" inputmode="numeric"></label><label>IVA (%)<input type="number" name="iva" min="0" step="1" inputmode="numeric"></label></div>
+          </details>
           <p class="info-receita" id="totalOrc"></p>
           <button type="submit" class="principal">📄 Gerar orçamento</button>
           <button type="button" class="cancelar" id="cancelarOrc" hidden>Cancelar edição</button>
@@ -409,6 +432,10 @@
 
     <!-- ================= ABASTECER ================= -->
     <section id="abastecer" class="aba">
+      <div class="subnav nav-gastos">
+        <button type="button" class="chip" data-ir="abastecer">⛽ Gasóleo</button>
+        <button type="button" class="chip" data-ir="despesas">💸 Outras despesas</button>
+      </div>
       <form id="formAbastecer" class="formulario">
         <h2 class="tituloForm" data-novo="Novo abastecimento">Novo abastecimento</h2>
         <div class="grid2">
@@ -430,6 +457,10 @@
 
     <!-- ================= DESPESAS ================= -->
     <section id="despesas" class="aba">
+      <div class="subnav nav-gastos">
+        <button type="button" class="chip" data-ir="abastecer">⛽ Gasóleo</button>
+        <button type="button" class="chip" data-ir="despesas">💸 Outras despesas</button>
+      </div>
       <form id="formDespesas" class="formulario">
         <h2 class="tituloForm" data-novo="Nova despesa">Nova despesa</h2>
         <label>Categoria
@@ -469,7 +500,7 @@
       <div id="equipaInativa">
         <h2>👥 Equipa</h2>
         <div class="caixa" id="equipaSemConta">
-          <p>Para pedir férias, reportar problemas nas carrinhas e trabalhar em equipa, entre primeiro na sua conta em <b>⚙️ Mais → Guardar na internet</b>.</p>
+          <p>Para pedir férias, reportar problemas nas carrinhas e trabalhar em equipa, entre primeiro na sua conta em <b>⚙️ Mais → Conta</b>.</p>
         </div>
         <div class="caixa" id="equipaSemEmpresa" hidden>
           <p><b>Esta conta ainda não pertence a nenhuma empresa.</b></p>
@@ -486,6 +517,21 @@
 
       <!-- Com empresa -->
       <div id="equipaAtiva" hidden>
+        <button type="button" class="voltar" id="voltarEquipa" hidden>‹ Mais</button>
+        <div class="subnav" data-subnav="equipa">
+          <button type="button" class="chip" data-sub="ponto">⏱️<span class="nome">Ponto</span><span class="num-mini" id="numPonto" hidden></span></button>
+          <button type="button" class="chip" data-sub="problemas">⚠️<span class="nome">Problemas</span></button>
+          <button type="button" class="chip" data-sub="guias" data-perm="guias_pedir|guias_fazer|guias_ver_todas">📄<span class="nome">Guias</span><span class="num-mini" id="numGuias" hidden></span></button>
+          <button type="button" class="chip" data-sub="ferias">🏖️<span class="nome">Férias</span></button>
+          <button type="button" class="chip" data-sub="escalas">📅<span class="nome">Escalas</span></button>
+          <button type="button" class="chip" data-sub="mensagens">📢<span class="nome">Mensagens</span><span class="num-mini" id="numMensagens" hidden></span></button>
+          <button type="button" class="chip" data-sub="pessoas">👥<span class="nome">Pessoas</span></button>
+          <button type="button" class="chip" data-sub="salarios" data-perm="salarios">💶<span class="nome">Salários</span></button>
+          <button type="button" class="chip" data-sub="recibos">🧾<span class="nome">Recibos</span></button>
+          <button type="button" class="chip" data-sub="eu">👤<span class="nome">Eu</span></button>
+        </div>
+
+        <div class="sub-painel" data-sub-painel="eu">
         <div class="perfil" id="perfil"></div>
 
         <details class="caixa meus-dados" id="detMeuPerfil">
@@ -518,16 +564,6 @@
           </form>
         </details>
 
-        <div class="subnav" data-subnav="equipa">
-          <button type="button" class="chip" data-sub="ponto">⏱️ Ponto <span class="num-mini" id="numPonto" hidden></span></button>
-          <button type="button" class="chip" data-sub="problemas">⚠️ Problemas</button>
-          <button type="button" class="chip" data-sub="guias" data-perm="guias_pedir|guias_fazer|guias_ver_todas">📄 Guias <span class="num-mini" id="numGuias" hidden></span></button>
-          <button type="button" class="chip" data-sub="ferias">🏖️ Férias</button>
-          <button type="button" class="chip" data-sub="escalas">📅 Escalas</button>
-          <button type="button" class="chip" data-sub="mensagens">📢 Mensagens <span class="num-mini" id="numMensagens" hidden></span></button>
-          <button type="button" class="chip" data-sub="pessoas">👥 Pessoas</button>
-          <button type="button" class="chip" data-sub="salarios" data-perm="salarios">💶 Salários</button>
-          <button type="button" class="chip" data-sub="recibos">🧾 Recibos</button>
         </div>
 
         <div class="sub-painel" data-sub-painel="ponto">
@@ -949,8 +985,35 @@
 
     <!-- ================= MAIS ================= -->
     <section id="mais" class="aba">
+      <div id="menuMais">
+        <div class="grupo-menu"><h3>Empresa</h3><div class="caixa-menu">
+          <button type="button" class="linha-menu" data-pag="carrinhas"><span class="ic">🚐</span><span class="tx"><b>Carrinhas</b><small>Documentos, revisão e peso</small></span><i>›</i></button>
+          <button type="button" class="linha-menu" data-ir="equipa"><span class="ic">👥</span><span class="tx"><b>Equipa</b><small>Ponto, férias, guias e salários</small></span><b class="num-menu" id="numMenuEquipa" hidden></b><i>›</i></button>
+          <button type="button" class="linha-menu" data-pag="empresa"><span class="ic">🏢</span><span class="tx"><b>Dados da empresa</b><small>NIF, contactos e condições dos orçamentos</small></span><i>›</i></button>
+        </div></div>
+        <div class="grupo-menu"><h3>Contas</h3><div class="caixa-menu">
+          <button type="button" class="linha-menu" data-pag="precos"><span class="ic">🎯</span><span class="tx"><b>Preços e ordenado</b><small>Preço por km, consumo e gasóleo</small></span><i>›</i></button>
+          <button type="button" class="linha-menu" data-pag="fixos"><span class="ic">🧾</span><span class="tx"><b>Custos fixos</b><small>Seguros, contabilista e outros</small></span><i>›</i></button>
+          <button type="button" class="linha-menu" data-pag="custokm"><span class="ic">🛣️</span><span class="tx"><b>Custo real por km</b><small>Quanto custa cada km</small></span><i>›</i></button>
+        </div></div>
+        <div class="grupo-menu"><h3>Definições</h3><div class="caixa-menu">
+          <button type="button" class="linha-menu" data-pag="conta"><span class="ic">☁️</span><span class="tx"><b>Conta</b><small>Entrar, sair e sincronizar</small></span><i>›</i></button>
+          <button type="button" class="linha-menu" data-pag="notif"><span class="ic">🔔</span><span class="tx"><b>Notificações</b><small>Avisos no telemóvel</small></span><i>›</i></button>
+          <button type="button" class="linha-menu" data-pag="seguranca"><span class="ic">🔒</span><span class="tx"><b>Segurança</b><small>PIN e Face ID</small></span><i>›</i></button>
+          <button type="button" class="linha-menu" data-pag="copias"><span class="ic">💾</span><span class="tx"><b>Cópias e Excel</b><small>Guardar e exportar os dados</small></span><i>›</i></button>
+          <button type="button" class="linha-menu" data-pag="app"><span class="ic">🔄</span><span class="tx"><b>Versão do site</b><small>Procurar atualizações</small></span><i>›</i></button>
+          <button type="button" class="linha-menu" data-pag="apagar"><span class="ic">⚠️</span><span class="tx"><b>Apagar dados</b><small>Zona perigosa</small></span><i>›</i></button>
+        </div></div>
+      </div>
+      <button type="button" class="voltar" id="voltarMais" hidden>‹ Mais</button>
+
+      <div class="pag" id="pag-app">
+      <h2>🔄 Versão do site</h2>
       <div id="faltaAtualizar" hidden></div>
       <div class="linha-versao"><span id="numVersao"></span><button type="button" class="mini" id="btnVersao">🔄 Procurar atualização</button></div>
+      </div>
+
+      <div class="pag" id="pag-conta">
       <h2>☁️ Guardar na internet</h2>
       <div class="caixa" id="caixaNuvem">
         <div id="nuvemSemConfig">
@@ -988,7 +1051,9 @@
           </div>
         </div>
       </div>
+      </div>
 
+      <div class="pag" id="pag-notif">
       <div id="blocoNotif" hidden>
         <h2>🔔 Notificações no telemóvel</h2>
         <div class="caixa">
@@ -1003,7 +1068,9 @@
           <p class="ajuda">📱 No iPhone: primeiro adicione o site ao ecrã principal e abra-o pelo ícone (iOS 16.4 ou mais recente).</p>
         </div>
       </div>
+      </div>
 
+      <div class="pag" id="pag-seguranca">
       <div id="blocoSeguranca" hidden>
         <h2>🔒 Segurança</h2>
         <div class="caixa">
@@ -1030,7 +1097,9 @@
           </div>
         </div>
       </div>
+      </div>
 
+      <div class="pag" id="pag-copias">
       <h2>💾 Os seus dados</h2>
       <div class="caixa">
         <p>Tudo o que escreve fica sempre guardado <b>neste dispositivo</b> (funciona sem internet).
@@ -1050,7 +1119,9 @@
           <button type="button" id="btnCsvGastos">📄 Gastos para Excel</button>
         </div>
       </div>
+      </div>
 
+      <div class="pag" id="pag-carrinhas">
       <h2>🚐 Carrinhas</h2>
       <p class="ajuda" data-sem-perm="carrinhas_gerir" hidden>Só a logística ou o mecânico podem alterar as carrinhas.</p>
       <div id="listaCarrinhas" class="lista espaco"></div>
@@ -1080,8 +1151,9 @@
         <button type="submit" class="principal">Guardar carrinha</button>
         <button type="button" class="cancelar" hidden>Cancelar edição</button>
       </form>
+      </div>
 
-      <div data-perm="financeiro">
+      <div class="pag" id="pag-fixos" data-perm="financeiro">
       <h2>🧾 Custos fixos</h2>
       <p class="ajuda">Entram em todos os meses, mesmo com poucas viagens. Se um custo for anual, escolha "Anual" e é dividido por 12.</p>
       <div id="listaFixos" class="lista espaco"></div>
@@ -1089,11 +1161,15 @@
         <button type="button" id="btnNovoFixo">➕ Adicionar custo fixo</button>
       </div>
       <p class="total-fixos">Total por mês: <b id="totalFixos">0 €</b></p>
+      </div>
 
+      <div class="pag" id="pag-custokm" data-perm="financeiro">
       <h2>🛣️ Custo real por km</h2>
       <div id="custoKm"></div>
       <div class="botoes espaco"><button type="button" id="btnObjetivoCusto">🎯 Usar este custo como objetivo mínimo</button></div>
+      </div>
 
+      <div class="pag" id="pag-empresa" data-perm="financeiro">
       <h2>🏢 Dados da empresa</h2>
       <form id="formEmpresaDados" class="formulario" onsubmit="return false">
         <p class="ajuda">Aparecem nos orçamentos e nos comprovativos de entrega.</p>
@@ -1101,8 +1177,10 @@
         <div class="grid2"><label>Email<input type="email" name="empEmail"></label><label>Morada<input type="text" name="empMorada"></label></div>
         <label>Condições dos orçamentos<textarea name="condOrc" rows="7"></textarea></label>
       </form>
+      </div>
 
-      <h2>🎯 Parâmetros</h2>
+      <div class="pag" id="pag-precos" data-perm="financeiro">
+      <h2>🎯 Preços e ordenado</h2>
       <form id="formParametros" class="formulario">
         <h3>🚐 Preço e custos por km (sem IVA)</h3>
         <div class="grid2">
@@ -1131,14 +1209,15 @@
         </label>
         <p class="ajuda">Custo mensal do ordenado para a empresa: <b id="custoOrdenado">—</b></p>
       </form>
-
       </div>
-      <div data-perm="permissoes_gerir">
+
+      <div class="pag" id="pag-apagar" data-perm="permissoes_gerir">
       <h2>⚠️ Zona perigosa</h2>
       <div class="botoes espaco">
         <button type="button" id="btnApagarTudo" class="perigo">Apagar todos os dados</button>
       </div>
       </div>
+
     </section>
   </main>
 
@@ -1167,5 +1246,6 @@
   <script src="pdf.js"></script>
   <script src="comercial.js"></script>
   <script src="verificacao.js"></script>
+  <script src="organizar.js"></script>
 </body>
 </html>

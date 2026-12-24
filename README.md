@@ -13,6 +13,14 @@ Site simples para gerir a empresa de transportes. Substitui as folhas Excel de c
 - **💸 Despesas** – manutenção, pneus e avarias (saem da reserva) e outros gastos.
 - **⚙️ Mais** – cópias de segurança, exportar para Excel, carrinhas, custos fixos e parâmetros (preço objetivo, reserva, ordenado…).
 
+## 📱 Organização no telemóvel (atualização 12)
+Código em `organizar.js` (só mexe na apresentação, não nos dados).
+- Barra de baixo: Painel, Viagens, Clientes, Gastos e Mais. *Clientes* e *Gastos* juntam páginas que já existiam (`viagens`, `abastecer`, `despesas`).
+- Painel: *Hoje* (lucro, atalhos, 3 avisos, quem deve), *Contas do mês* e *Evolução*.
+- Formulários fechados: abrem com o botão "Novo…" ou ao editar. Um formulário novo deve entrar na lista `FORMS`.
+- *Mais* é um menu; cada linha abre uma `.pag`. A Equipa entra por aí, para quem vê as finanças.
+- Ao publicar, subir `VERSAO` em `app.js` e o número de `CACHE` em `sw.js` (têm de ser iguais).
+
 ## 🚐 Carrinhas (atualização 11)
 O site voltou a trabalhar com carrinhas (sem alvará). A versão do camião com grua está guardada no ramo `claude/camiao-grua`.
 Não é preciso correr nada no Supabase para o site funcionar.

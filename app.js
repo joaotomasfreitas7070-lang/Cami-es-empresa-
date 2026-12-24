@@ -704,7 +704,8 @@ function desenharListas() {
     const foto = Nuvem.user && podeEditar('viagens', v) ? `<button class="icone foto-entrega" data-id="${v.id}" aria-label="Foto da entrega" title="Tirar foto da entrega / CMR assinado">📷</button>` : '';
     const assinar = podeEditar('viagens', v) && !v.assinatura ? `<button type="button" class="icone" data-assinar="${v.id}" aria-label="Assinar entrega" title="O cliente assina no telemóvel">✍️</button>` : '';
     const botoes = foto + assinar + (podeRegistar ? `<button class="icone repetir" data-id="${v.id}" aria-label="Repetir esta viagem" title="Repetir esta viagem (hoje)">↻</button>` : '')
-      + (podeEditar('viagens', v) ? btnEditar('viagens', v.id) + btnApagar('viagens', v.id) : '');
+      + (podeEditar('viagens', v) ? btnEditar('viagens', v.id) + btnApagar('viagens', v.id) : '')
+      + '<button type="button" class="icone mais-acoes" aria-label="Mais opções">⋯</button>';
     const atraso = precos ? diasAtraso(v) : 0;
     return `<div class="item"><div class="info">
         <div class="titulo">${rota}</div><div class="sub">${detalhes}</div>
@@ -782,6 +783,7 @@ function desenhar() {
   if (typeof RH !== 'undefined') RH.desenhar();
   if (typeof Comercial !== 'undefined') Comercial.desenhar();
   if (typeof Verificacao !== 'undefined') Verificacao.desenhar();
+  if (typeof Organizar !== 'undefined') { Organizar.desenharHoje(); Organizar.atualizar(); }
 }
 
 /* ================= Navegação ================= */
@@ -1606,7 +1608,7 @@ $('#nuvemSair').addEventListener('click', () => Nuvem.sair());
 /* ================= Atualização automática ================= */
 // Tem de ser igual ao número de CACHE em sw.js. O telemóvel guarda a página aberta durante dias:
 // ao voltar ao site, compara com a internet e abre a versão nova.
-const VERSAO = 28;
+const VERSAO = 29;
 let porGuardar = false; // há texto escrito num formulário
 document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest('form')) porGuardar = true; }, true);
 document.addEventListener('submit', () => { porGuardar = false; }, true);

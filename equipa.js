@@ -718,7 +718,7 @@ const Equipa = {
     if (!m) return;
     const url = location.origin + location.pathname;
     const texto = `Olá ${m.nome.split(' ')[0]}! Foste adicionado à ${this.empresa.nome} (${PAPEIS[m.papel]}).\n\n` +
-      `1. Abre ${url}\n2. Vai a ⚙️ Mais → Guardar na internet\n3. Escreve o email ${m.email}, escolhe uma palavra-passe e toca em "Criar conta"\n` +
+      `1. Abre ${url}\n2. Vai a ⚙️ Mais → Conta\n3. Escreve o email ${m.email}, escolhe uma palavra-passe e toca em "Criar conta"\n` +
       `4. Confirma no email que recebes e depois toca em "Entrar".\n\nDica: adiciona o site ao ecrã principal.`;
     if (navigator.share) navigator.share({ text: texto }).catch(() => {});
     else window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
@@ -1029,14 +1029,14 @@ const Equipa = {
     this.membros.filter((m) => m.data_nascimento && String(m.data_nascimento).slice(5, 10) === hoje.slice(5)).forEach((m) => hojeLinhas.push(linha(`🎂 Hoje faz anos: ${esc(m.nome)}`, '')));
     const minhaFeria = dados.ferias.filter((f) => this.meu(f) && ['Pendente', 'Aprovado'].includes(f.estado) && f.fim >= hoje).sort((a, b) => a.inicio.localeCompare(b.inicio))[0];
     if (minhaFeria) hojeLinhas.push(linha(`🏖️ As minhas ${minhaFeria.tipo.toLowerCase()}`, minhaFeria.estado === 'Pendente' ? '⏳ à espera' : '✓ aprovadas', `${dataPT(minhaFeria.inicio)} → ${dataPT(minhaFeria.fim)}`));
-    blocos.push(bloco(`☀️ Hoje · ${DIAS_SEMANA_CURTO[new Date(hoje + 'T00:00:00').getDay()]} ${dataPT(hoje).slice(0, 5)}`, hojeLinhas.join('') || '<div class="vazio-mini">Nada marcado para hoje.</div>',
+    if (hojeLinhas.length || !fin) blocos.push(bloco(`☀️ Hoje · ${DIAS_SEMANA_CURTO[new Date(hoje + 'T00:00:00').getDay()]} ${dataPT(hoje).slice(0, 5)}`, hojeLinhas.join('') || '<div class="vazio-mini">Nada marcado para hoje.</div>',
       escalas.length ? ir('equipa', 'listaEscalas', 'Escala ›') : '', 'destaque-bloco'));
 
     // ---- Guias (RH faz; logística acompanha) ----
     if (this.pode('guias_fazer') || this.pode('guias_ver_todas')) {
       const gs = (dados.guias || []).filter((g) => g.estado !== 'Pronta' || (g.data >= hoje && g.data <= amanha))
         .sort((a, b) => (a.estado === 'Pronta') - (b.estado === 'Pronta') || a.data.localeCompare(b.data)).slice(0, 5);
-      if (gs.length || this.pode('guias_fazer')) {
+      if (gs.length || (this.pode('guias_fazer') && !fin)) {
         blocos.push(bloco('📄 Guias de transporte', gs.length ? gs.map((g) => linha(`${g.estado === 'Pronta' ? '✅' : '⏳'} ${esc(g.carga)}`, quando(g.data),
           `${esc(this.membros.find((m) => m.id === g.membroId)?.nome || g.nome || '')} · ${esc(g.origem || '?')} → ${esc(g.destino || '?')}${g.estado === 'Pronta' ? '' : ' · por fazer'}`)).join('')
           : '<div class="vazio-mini">👍 Nenhuma guia por fazer.</div>', ir('equipa', 'listaGuias', 'Guias ›')));
@@ -1049,9 +1049,9 @@ const Equipa = {
       if (dividas.length) {
         const total = dividas.reduce((s, d) => s + d.total, 0), atraso = dividas.reduce((s, d) => s + d.emAtraso, 0);
         blocos.push(bloco('💶 Quem me deve', linha('<b>Total por cobrar</b>', euro(total), atraso ? `<span class="negativo">${euro(atraso)} fora do prazo</span>` : 'tudo dentro do prazo')
-          + dividas.slice(0, 5).map((d) => linha(`${d.atraso ? '🔴' : '🟡'} ${esc(d.nome)}`, euro(d.total),
+          + dividas.slice(0, fin ? 3 : 5).map((d) => linha(`${d.atraso ? '🔴' : '🟡'} ${esc(d.nome)}`, euro(d.total),
             `${d.n} viage${d.n > 1 ? 'ns' : 'm'}${d.atraso ? ` · ${d.atraso} dias de atraso` : ' · dentro do prazo'}`)
-            + (d.nome !== 'Sem cliente' ? botoesLembrar(d.nome) : '')).join(''),
+            + (d.nome !== 'Sem cliente' && (!fin || d.atraso) ? botoesLembrar(d.nome) : '')).join(''),
           '<button type="button" class="mini" data-ir="viagens" data-foco="listaViagens" data-filtro-v="cobrar">Ver ›</button>'));
       }
     }
@@ -1079,9 +1079,9 @@ const Equipa = {
 
     // ---- Logística: escala do dia e frota ----
     if (logistica) {
-      blocos.push(bloco('🗓️ Escala de hoje', turnosHoje.length ? turnosHoje.map((t) => linha(`${esc(Escalas.nome(t))}`, `${t.inicio}–${t.fim}`, [vanDe(t.carrinhaId)?.matricula, t.notas].filter(Boolean).map(esc).join(' · '))).join('')
+      if (turnosHoje.length || !fin) blocos.push(bloco('🗓️ Escala de hoje', turnosHoje.length ? turnosHoje.map((t) => linha(`${esc(Escalas.nome(t))}`, `${t.inicio}–${t.fim}`, [vanDe(t.carrinhaId)?.matricula, t.notas].filter(Boolean).map(esc).join(' · '))).join('')
         : '<div class="vazio-mini">Sem turnos marcados para hoje.</div>', ir('equipa', 'listaEscalas', 'Escalas ›')));
-      if (dados.carrinhas.length) {
+      if (dados.carrinhas.length && (!fin || problemasAbertos.length)) {
         blocos.push(bloco('🚐 Estado da frota', dados.carrinhas.map((c) => {
           const probs = problemasAbertos.filter((o) => o.carrinhaId === c.id);
           const docs = estadoDocs(c).filter((d) => d.alerta);
@@ -1270,6 +1270,7 @@ function mostrarSub(nav, nome) {
   subEscolhido[chave] = nome;
   chips.forEach((c) => c.classList.toggle('ativo', c.dataset.sub === nome));
   nav.parentElement.querySelectorAll(':scope > [data-sub-painel]').forEach((p) => p.classList.toggle('ativo', p.dataset.subPainel === nome));
+  if (typeof Organizar !== 'undefined') Organizar.atualizar();
 }
 document.addEventListener('click', (e) => {
   const c = e.target.closest('[data-subnav] [data-sub]');
@@ -1389,6 +1390,7 @@ document.addEventListener('click', (e) => {
       const painel = el.closest('[data-sub-painel]');
       if (painel) mostrarSub(painel.parentElement.querySelector(':scope > [data-subnav]'), painel.dataset.subPainel);
       if (el.tagName === 'DETAILS') el.open = true;
+      Organizar.revelar(el);
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 80);
   } else if (d.guiaViagem) {
