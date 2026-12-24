@@ -75,10 +75,10 @@ const Verificacao = {
       if (r.ok) { this.versaoFuncao = N((await r.json()).versao) || 1; this.atualizacoes(); }
     } catch (e) { /* sem internet: tenta na próxima vez que abrir */ }
   },
-  async buscar(chave, ficheiro) { // o iPhone só deixa copiar logo a seguir ao toque: o texto tem de já cá estar
+  async buscar(chave, ...ficheiros) { // o iPhone só deixa copiar logo a seguir ao toque: o texto tem de já cá estar
     if (this.codigos[chave] || this['a_' + chave]) return;
     this['a_' + chave] = true;
-    try { const r = await fetch(ficheiro); if (r.ok) this.codigos[chave] = await r.text(); } catch (e) { /* */ }
+    try { const rs = await Promise.all(ficheiros.map((x) => fetch(x))); if (rs.every((r) => r.ok)) this.codigos[chave] = (await Promise.all(rs.map((r) => r.text()))).join('\n\n'); } catch (e) { /* */ }
     this['a_' + chave] = false;
   },
   atualizacoes() {
@@ -90,8 +90,9 @@ const Verificacao = {
     const sql = Equipa.v8 === false, fun = this.versaoFuncao != null && this.versaoFuncao < 3;
     el.hidden = !sql && !fun;
     const ref = new URL(window.FROTA_NUVEM.url).hostname.split('.')[0], base = `https://supabase.com/dashboard/project/${ref}`;
-    if (sql) this.buscar('sql', 'supabase/equipa-8.sql'); if (fun) this.buscar('fun', 'supabase/functions/notificar/index.ts');
-    const html = `<h2>🔧 Falta atualizar no Supabase</h2>${sql ? `<div class="caixa"><b>Preços protegidos e verificações partilhadas</b><ol><li>Toque em <b>Copiar código</b></li><li>Toque em <b>Abrir Supabase</b> e cole</li><li>Toque em <b>Run</b>. Deve aparecer o número 8</li></ol>
+    if (sql) this.buscar('sql', 'supabase/equipa-7.sql', 'supabase/equipa-8.sql'); // a 7 (ponto) vai sempre à frente: pode repetir-se enquanto a 8 não estiver feita
+    if (fun) this.buscar('fun', 'supabase/functions/notificar/index.ts');
+    const html = `<h2>🔧 Falta atualizar no Supabase</h2>${sql ? `<div class="caixa"><b>Ponto, preços protegidos e verificações partilhadas</b><ol><li>Toque em <b>Copiar código</b></li><li>Toque em <b>Abrir Supabase</b> e cole</li><li>Toque em <b>Run</b>. Deve aparecer o número 8</li></ol>
       <div class="botoes"><button type="button" data-copiar="sql">📋 Copiar código</button><a class="botao-link" target="_blank" rel="noopener" href="${base}/sql/new">🔗 Abrir Supabase</a></div></div>` : ''}
       ${fun ? `<div class="caixa espaco"><b>Notificações de entregas e contactos</b><ol><li>Toque em <b>Copiar código</b></li><li>Abra o Supabase e entre em <b>${esc(window.FROTA_NUVEM.funcao)}</b> → <b>Code</b></li><li>Apague tudo o que lá está, cole e toque em <b>Deploy</b></li></ol>
       <div class="botoes"><button type="button" data-copiar="fun">📋 Copiar código</button><a class="botao-link" target="_blank" rel="noopener" href="${base}/functions">🔗 Abrir Supabase</a></div></div>` : ''}`;
