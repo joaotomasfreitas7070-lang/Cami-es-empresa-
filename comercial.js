@@ -413,7 +413,7 @@ document.addEventListener('click', (e) => {
   else if (d.contacto) { Comercial.contacto = Comercial.contacto === d.contacto ? null : d.contacto; Comercial.desenharContactos(); }
   else if (d.fc) { Comercial.filtroC = d.fc; Comercial.desenharContactos(); }
   else if (d.fe) { Comercial.filtroE = d.fe; Comercial.desenharEntregas(); }
-  else if ('tirarLinha' in d) { if ($$('#linhasOrc .linha-orc').length > 1) b.closest('.linha-orc').remove(); Comercial.previewOrc(); }
+  else if ('tirarLinha' in d) { b.closest('.linha-orc').remove(); Comercial.previewOrc(); }
   else if (d.assinar) Comercial.abrirAssinatura(d.assinar);
   else if (d.comprovativo) Comercial.comprovativo(d.comprovativo);
   else if (d.novoFixo) {
