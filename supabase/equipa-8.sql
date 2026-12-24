@@ -5,7 +5,7 @@
 --
 --   • Os orçamentos, os preços dos clientes e a tabela de preços passam a ir só
 --     para os telemóveis de quem pode ver preços (o site muda-os sozinho).
---   • As verificações diárias do camião passam a ser partilhadas com a equipa.
+--   • As verificações diárias da carrinha passam a ser partilhadas com a equipa.
 -- =====================================================================
 
 alter table public.registos drop constraint if exists registos_tipo_check;

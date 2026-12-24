@@ -1,6 +1,6 @@
 // Supabase Edge Function "notificar" — Transportes Freitas
 // Envia notificações para os telemóveis (Web Push) e cria/apaga as contas dos funcionários (RH).
-//  • Chamada pela base de dados quando há pedidos de férias, problemas nos camiões,
+//  • Chamada pela base de dados quando há pedidos de férias, problemas nas carrinhas,
 //    recibos fechados e turnos novos (com o segredo guardado em push_config).
 //  • Chamada todos os dias às 07:30 (pg_cron) para o resumo diário.
 //  • Chamada pelo site para obter a chave pública e enviar uma notificação de teste.
@@ -16,8 +16,7 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const DOCS: [string, string][] = [['seguro', 'Seguro'], ['inspecao', 'Inspeção'], ['iuc', 'IUC'],
-  ['inspecaoGrua', 'Inspeção da grua'], ['tacografo', 'Tacógrafo'], ['alvara', 'Alvará / licença'], ['formacaoGrua', 'Formação do operador de grua']];
+const DOCS: [string, string][] = [['seguro', 'Seguro'], ['inspecao', 'Inspeção'], ['iuc', 'IUC']];
 
 const dataPT = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
 const nomeMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
@@ -108,7 +107,7 @@ async function registo(ev: any) {
       const na = van?.m ? ' na ' + van.m : '';
       if (ev.op === 'INSERT') {
         return enviar(semAutor(eq.com('ocorrencias_gerir', 'carrinhas_gerir')), {
-          titulo: `${d.urgencia === 'alta' ? '🔴 Camião parado' : '🔧 Problema'}${na}`,
+          titulo: `${d.urgencia === 'alta' ? '🔴 Carrinha parada' : '🔧 Problema'}${na}`,
           corpo: `${d.tipo}: ${d.descricao} (${eq.nome(autor)})`, urgente: d.urgencia === 'alta', tag: 'oc-' + ev.id });
       }
       if (ev.op === 'UPDATE' && ev.antes !== 'Resolvido' && d.estado === 'Resolvido') {
@@ -184,8 +183,6 @@ async function diario() {
       where empresa_id = ${e} and not apagado and tipo in ('ferias', 'ocorrencias', 'carrinhas', 'escalas', 'guias', 'clientes')`;
     const feitas = new Set((await sql`select dados ->> 'entregaId' as id from public.registos
       where empresa_id = ${e} and not apagado and tipo = 'viagens' and dados ->> 'entregaId' is not null`).map((r: any) => r.id));
-    const horasGrua: Record<string, number> = Object.fromEntries((await sql`select dados ->> 'carrinhaId' as c, sum((dados ->> 'horasGrua')::numeric)::float as h from public.registos
-      where empresa_id = ${e} and not apagado and tipo = 'viagens' and dados ->> 'horasGrua' is not null group by 1`).map((r: any) => [r.c, r.h || 0]));
     const entregas: { data: string; hora: string; cliente: string; obra: string }[] = [], ligar: string[] = [];
     const linhas = new Map<string, string[]>();
     const juntar = (ids: string[], txt: string) => ids.forEach((u) => { if (!linhas.has(u)) linhas.set(u, []); linhas.get(u)!.push(txt); });
@@ -214,16 +211,12 @@ async function diario() {
         if (d.proximo && d.proximo <= hoje && d.contactoEstado !== 'Sem interesse') ligar.push(d.nome);
         for (const x of d.entregas || []) if ((x.data === hoje || x.data === amanha) && x.estado !== 'Cancelada' && !feitas.has(x.id)) entregas.push({ data: x.data, hora: x.hora || '', cliente: d.nome, obra: x.obra || '' });
       }
-      if (r.tipo === 'carrinhas' && Number(d.revisaoGruaHoras)) {
-        const falta = Number(d.revisaoGruaHoras) - (Number(d.horasGruaIni) || 0) - (horasGrua[d.id] || 0);
-        if (falta <= 25 && await umaVez(`grua:${e}:${d.id}:${d.revisaoGruaHoras}:${falta <= 0 ? 'fim' : 'perto'}`)) juntar(eq.com('carrinhas_gerir'), `🏗️ ${d.matricula}: revisão da grua ${falta <= 0 ? 'em atraso' : `daqui a ${Math.round(falta)} h`}`);
-      }
       if (r.tipo === 'carrinhas') {
         for (const [campo, nome] of DOCS) {
           if (!d[campo]) continue;
           const dias = diasEntre(hoje, d[campo]);
           if ([30, 7, 1, 0].includes(dias) || dias === -1) {
-            juntar(eq.com('carrinhas_gerir'), `🚛 ${d.matricula}: ${nome} ${dias === 0 ? 'termina hoje' : dias < 0 ? 'expirou ontem' : `termina em ${dias} dia${dias > 1 ? 's' : ''}`}`);
+            juntar(eq.com('carrinhas_gerir'), `🚐 ${d.matricula}: ${nome} ${dias === 0 ? 'termina hoje' : dias < 0 ? 'expirou ontem' : `termina em ${dias} dia${dias > 1 ? 's' : ''}`}`);
           }
         }
       }
@@ -244,12 +237,12 @@ async function diario() {
     }
     entregas.sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
     const paraEntregas = eq.com('viagens_registar', 'clientes');
-    for (const x of entregas) juntar(paraEntregas, `🏗️ ${x.data === hoje ? 'Hoje' : 'Amanhã'} às ${x.hora}: ${x.cliente}${x.obra ? ' (' + x.obra + ')' : ''}`);
-    if (entregas.some((x) => x.data === hoje)) juntar(eq.com('viagens_registar'), '✅ Faça a verificação do camião antes de sair');
+    for (const x of entregas) juntar(paraEntregas, `📦 ${x.data === hoje ? 'Hoje' : 'Amanhã'} às ${x.hora}: ${x.cliente}${x.obra ? ' (' + x.obra + ')' : ''}`);
+    if (entregas.some((x) => x.data === hoje)) juntar(eq.com('viagens_registar'), '✅ Faça a verificação da carrinha antes de sair');
     if (ligar.length) juntar(eq.com('clientes'), `📞 ${ligar.length} contacto${ligar.length > 1 ? 's' : ''} para ligar: ${ligar.slice(0, 3).join(', ')}${ligar.length > 3 ? '…' : ''}`);
     if (porFazer) juntar(eq.com('guias_fazer'), `📄 ${porFazer} guia${porFazer > 1 ? 's' : ''} por fazer para hoje/amanhã`);
     if (pendentes) juntar(eq.com('ferias_aprovar'), `🏖️ ${pendentes} pedido${pendentes > 1 ? 's' : ''} de férias por aprovar`);
-    if (abertos) juntar(eq.com('ocorrencias_gerir'), paradas ? `🔴 ${paradas} ${paradas > 1 ? 'camiões' : 'camião'} parado${paradas > 1 ? 's' : ''} · ${abertos} problema${abertos > 1 ? 's' : ''} por resolver` : `🔧 ${abertos} problema${abertos > 1 ? 's' : ''} por resolver`);
+    if (abertos) juntar(eq.com('ocorrencias_gerir'), paradas ? `🔴 ${paradas} ${paradas > 1 ? 'carrinhas' : 'carrinha'} parada${paradas > 1 ? 's' : ''} · ${abertos} problema${abertos > 1 ? 's' : ''} por resolver` : `🔧 ${abertos} problema${abertos > 1 ? 's' : ''} por resolver`);
 
     for (const [u, l] of linhas) {
       total += await enviar([u], l.length === 1
@@ -335,7 +328,7 @@ Deno.serve(async (req) => {
   try {
     const c = await configurar();
     const corpo = await req.json().catch(() => ({}));
-    if (corpo.acao === 'iniciar') return json({ publica: c.publica, versao: 2 });
+    if (corpo.acao === 'iniciar') return json({ publica: c.publica, versao: 3 });
     if (corpo.acao === 'teste') {
       const uid = await utilizador((req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''), req.headers.get('apikey') || '');
       if (!uid) return json({ erro: 'Sem sessão' }, 401);

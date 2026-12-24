@@ -1,18 +1,21 @@
 'use strict';
 /* =====================================================================
-   Comercial: orçamentos, contactos, entregas marcadas, assinatura e custo por hora.
+   Comercial: orçamentos, contactos, entregas marcadas, assinatura e custo por km.
    Tudo fica dentro da ficha do cliente (dados.clientes) ou da viagem,
    por isso não é preciso mudar nada na base de dados.
    ===================================================================== */
 const ESTADOS_CONTACTO = { 'Por contactar': 'neutro', Contactado: 'medio', Respondeu: 'medio', Interessado: 'ok', Cliente: 'ok', 'Sem interesse': 'mau' };
 const ESTADOS_ORC = { Rascunho: 'neutro', Enviado: 'medio', Aceite: 'ok', Recusado: 'mau' };
 const LINHAS_ORC = {
-  regular: ['Hora de camião com grua (serviço regular)', 'h', (p, c) => N(c?.precoHora) || p.precoHoraRegular],
-  pontual: ['Hora de camião com grua (serviço pontual)', 'h', (p) => p.precoHoraPontual],
-  meio: ['Meio-dia de camião com grua (4 horas)', 'un.', (p) => p.precoMeioDia],
-  dia: ['Dia completo de camião com grua (8 horas)', 'un.', (p) => p.precoDia],
-  km: ['Quilómetro adicional', 'km', (p) => p.precoKmExtra],
+  transporte: ['Transporte de mercadoria (por km com carga)', 'km', (p, c) => N(c?.precoHabitual) || p.precoObjetivo],
+  acordado: ['Transporte de mercadoria (valor acordado)', 'un.', () => 0],
   outro: ['', 'un.', () => 0],
+  // Só para abrir orçamentos feitos no tempo do camião
+  regular: ['Hora de serviço (regular)', 'h', (p, c) => N(c?.precoHora) || p.precoHoraRegular],
+  pontual: ['Hora de serviço (pontual)', 'h', (p) => p.precoHoraPontual],
+  meio: ['Meio-dia de serviço (4 horas)', 'un.', (p) => p.precoMeioDia],
+  dia: ['Dia completo de serviço (8 horas)', 'un.', (p) => p.precoDia],
+  km: ['Quilómetro adicional', 'km', (p) => p.precoKmExtra],
 };
 const cent = (v) => Math.round((v + Number.EPSILON) * 100) / 100;
 const abrirSub = (nome, alvo) => {
@@ -20,7 +23,7 @@ const abrirSub = (nome, alvo) => {
   if (alvo) setTimeout(() => $(alvo).scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 };
 
-const camiaoUnico = () => (dados.carrinhas.length === 1 ? dados.carrinhas[0].id : '');
+const carrinhaUnica = () => (dados.carrinhas.length === 1 ? dados.carrinhas[0].id : '');
 
 const Comercial = {
   orcEdit: null, entEdit: null, contacto: null, filtroC: 'ligar', filtroE: 'proximas', assinar: null,
@@ -40,33 +43,33 @@ const Comercial = {
   entregas: () => dados.clientes.flatMap((c) => (c.entregas || []).map((e) => ({ e, c }))),
   viagemDa: (id) => dados.viagens.find((v) => v.entregaId === id),
 
-  /* ----- Custo real por hora ----- */
-  custo(horas = N(P().horasMes)) {
+  /* ----- Custo real por km ----- */
+  custo(km = N(P().kmMes)) {
     const p = P(), meses = [...new Set(dados.processamentos.map((x) => x.mes))].sort(), ult = meses.at(-1);
     const equipa = ult && typeof Salarios !== 'undefined' ? dados.processamentos.filter((x) => x.mes === ult).reduce((s, x) => s + N(Salarios.valores(x).custo), 0) : 0;
-    const fixos = fixosMes(), ordenado = custoOrdenadoMes(), kmH = N(p.kmHora);
-    const gasoleo = kmH * gasoleoPorKm(), reserva = kmH * N(p.reserva);
+    const fixos = fixosMes(), ordenado = custoOrdenadoMes();
+    const gasoleo = gasoleoPorKm(), reserva = N(p.reserva);
     const mes = fixos + ordenado + equipa;
-    return { fixos, ordenado, equipa, mes, gasoleo, reserva, variavel: gasoleo + reserva, hora: horas > 0 ? mes / horas + gasoleo + reserva : null };
+    return { fixos, ordenado, equipa, mes, gasoleo, reserva, variavel: gasoleo + reserva, km: km > 0 ? mes / km + gasoleo + reserva : null };
   },
   desenharCusto() {
-    const c = this.custo(), p = P(), preco = N(p.precoHoraRegular), margem = preco - c.variavel;
+    const c = this.custo(), p = P(), preco = N(p.precoObjetivo), margem = preco - c.variavel;
     const minimo = margem > 0 ? Math.ceil(c.mes / margem) : null;
-    const falta = [[/presta|cr[eé]dito|leasing/i, 'Prestação do camião'], [/seguro.*cami/i, 'Seguro do camião']]
+    const falta = [[/seguro.*(carrinha|cami|viatura)/i, 'Seguro da carrinha']]
       .filter(([re]) => !dados.custosFixos.some((f) => re.test(f.nome) && N(f.valor) > 0));
-    $('#custoHora').innerHTML = (falta.length ? `<p class="aviso-peso">⚠️ Falta ${falta.map((f) => f[1].toLowerCase()).join(' e ')} nos custos fixos. Sem isso, o custo por hora está baixo demais.</p>
+    $('#custoKm').innerHTML = (falta.length ? `<p class="aviso-peso">⚠️ Falta o seguro da carrinha nos custos fixos. Sem isso, o custo por km está baixo demais.</p>
       <div class="botoes espaco">${falta.map((f) => `<button type="button" class="mini" data-novo-fixo="${f[1]}">➕ ${f[1]}</button>`).join('')}</div>` : '')
       + `<div class="resultado espaco">${[
         linhaR('Custos fixos por mês', euro(c.fixos)), linhaR('O seu ordenado (custo por mês)', euro(c.ordenado)),
         linhaR('Salários da equipa (último mês preparado)', euro(c.equipa)),
-        linhaR(`Gasóleo por hora (${num(p.kmHora)} km)`, euro(c.gasoleo)), linhaR('Reserva de manutenção por hora', euro(c.reserva)),
-        linhaR(`CUSTO REAL POR HORA (${num(p.horasMes)} h/mês)`, c.hora == null ? '—' : euro(c.hora), 'forte'),
-        linhaR(`Sobra a ${euro(preco)}/hora`, c.hora == null ? '—' : `<span class="${cls(preco - c.hora)}">${euro(preco - c.hora)}</span>`),
-        linhaR(`Horas por mês para não perder dinheiro`, minimo == null ? '<span class="negativo">impossível a este preço</span>' : `${num(minimo)} h`, 'forte'),
+        linhaR('Gasóleo por km', euro(c.gasoleo)), linhaR('Reserva de manutenção por km', euro(c.reserva)),
+        linhaR(`CUSTO REAL POR KM (${num(p.kmMes)} km/mês)`, c.km == null ? '—' : euro(c.km), 'forte'),
+        linhaR(`Sobra a ${euro(preco)}/km`, c.km == null ? '—' : `<span class="${cls(preco - c.km)}">${euro(preco - c.km)}</span>`),
+        linhaR('Km com carga por mês para não perder dinheiro', minimo == null ? '<span class="negativo">impossível a este preço</span>' : `${num(minimo)} km`, 'forte'),
       ].join('')}</div>
-      <div class="tabela-wrap espaco"><table class="tabela"><tr><th>Horas/mês</th><th>Custo/hora</th><th>Resultado do mês</th></tr>${[60, 80, 100, 120, 140, 160].map((h) => {
-        const x = this.custo(h).hora; return `<tr><td>${h}</td><td>${euro(x)}</td><td class="${cls(preco - x)}">${euro((preco - x) * h)}</td></tr>`; }).join('')}</table></div>
-      <p class="ajuda">Sem IVA. "Resultado do mês" é ao preço regular da tabela, depois de pagar ordenados, custos fixos, gasóleo e reserva.</p>`;
+      <div class="tabela-wrap espaco"><table class="tabela"><tr><th>Km/mês</th><th>Custo/km</th><th>Resultado do mês</th></tr>${[3000, 4000, 5000, 6000, 7000, 8000].map((k) => {
+        const x = this.custo(k).km; return `<tr><td>${num(k)}</td><td>${euro(x)}</td><td class="${cls(preco - x)}">${euro((preco - x) * k)}</td></tr>`; }).join('')}</table></div>
+      <p class="ajuda">Sem IVA. Conta só os km com carga: os km em vazio e as portagens baixam estes resultados.</p>`;
   },
 
   /* ----- Orçamentos ----- */
@@ -79,8 +82,9 @@ const Comercial = {
     const base = cent(linhas.reduce((s, l) => s + cent(N(l.qtd) * N(l.preco)), 0)), iva = cent(base * N(P().iva) / 100);
     return { base, iva, total: cent(base + iva) };
   },
-  linhaHtml(l = { tipo: 'regular', qtd: 1 }) {
-    const rot = { regular: 'Hora (regular)', pontual: 'Hora (pontual)', meio: 'Meio-dia', dia: 'Dia completo', km: 'Km adicional', outro: 'Outro' };
+  linhaHtml(l = { tipo: 'transporte', qtd: 0 }) {
+    const antigos = { regular: 'Hora (regular)', pontual: 'Hora (pontual)', meio: 'Meio-dia', dia: 'Dia completo', km: 'Km adicional' };
+    const rot = { transporte: 'Por km', acordado: 'Valor acordado', outro: 'Outro', ...(antigos[l.tipo] ? { [l.tipo]: antigos[l.tipo] } : {}) };
     return `<div class="linha-orc"><div class="grid2"><label>Serviço<select data-l="tipo">${Object.entries(rot).map(([k, r]) => `<option value="${k}" ${k === l.tipo ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
       <label>Descrição<input type="text" data-l="descricao" value="${esc(l.tipo === 'outro' || l.descricao !== LINHAS_ORC[l.tipo][0] ? l.descricao || '' : '')}" placeholder="${esc(LINHAS_ORC[l.tipo][0] || 'escreva o serviço')}"></label></div>
       <div class="grid3"><label>Quantidade<input type="number" data-l="qtd" min="0" step="0.25" inputmode="decimal" value="${N(l.qtd) || ''}"></label>
@@ -98,11 +102,9 @@ const Comercial = {
   },
   previewOrc() {
     const ls = this.linhasDoForm(), t = this.totais(ls), c = this.custo();
-    const horas = ls.reduce((s, l) => s + N(l.qtd) * ({ regular: 1, pontual: 1, meio: 4, dia: 8 }[l.tipo] || 0), 0);
-    const pont = ls.some((l) => l.tipo === 'pontual' && l.qtd > 0 && l.qtd < N(P().minHoras));
+    const km = ls.filter((l) => l.tipo === 'transporte').reduce((s, l) => s + N(l.qtd), 0);
     $('#totalOrc').innerHTML = t.base ? `Sem IVA: <b>${euro(t.base)}</b> · IVA ${num(P().iva)}%: ${euro(t.iva)} · Total: <b>${euro(t.total)}</b>`
-      + (pont ? `<br>⚠️ O serviço pontual tem um mínimo de ${num(P().minHoras)} horas.` : '')
-      + (horas && c.hora != null ? `<br><small>Só para si: custo estimado ${euro(horas * c.hora)} (${num(horas, 1)} h) · sobra <b class="${cls(t.base - horas * c.hora)}">${euro(t.base - horas * c.hora)}</b></small>` : '') : '';
+      + (km && c.km != null ? `<br><small>Só para si: custo estimado ${euro(km * c.km)} (${num(km)} km com carga) · sobra <b class="${cls(t.base - km * c.km)}">${euro(t.base - km * c.km)}</b></small>` : '') : '';
   },
   abrirOrc(cid, id) {
     const o = this.cli(cid)?.orcamentos?.find((x) => x.id === id), f = $('#formOrc');
@@ -165,7 +167,7 @@ const Comercial = {
   pdfOrc(cid, id) {
     const c = this.cli(cid), o = c.orcamentos.find((x) => x.id === id), l = (a, b, k = '') => `<div class="l ${k}"><span>${a}</span><b>${b}</b></div>`;
     this.imprimir(`<h1>Orçamento ${esc(o.numero)}</h1><div class="duas"><div><b>Cliente</b><br>${[c.nome, c.nif && 'NIF ' + c.nif, c.morada, c.contacto && 'A/c ' + c.contacto].filter(Boolean).map(esc).join('<br>')}</div>
-      <div><b>Data:</b> ${dataPT(o.data)}<br><b>Válido até:</b> ${dataPT(somaDias(o.data, o.validade))}${o.obra ? `<br><b>Obra:</b> ${esc(o.obra)}` : ''}</div></div>
+      <div><b>Data:</b> ${dataPT(o.data)}<br><b>Válido até:</b> ${dataPT(somaDias(o.data, o.validade))}${o.obra ? `<br><b>Serviço:</b> ${esc(o.obra)}` : ''}</div></div>
       <table><tr><th>Serviço</th><th>Qtd.</th><th>Preço</th><th>Total</th></tr>${o.linhas.map((x) => `<tr><td>${esc(x.descricao)}</td><td>${num(x.qtd, x.qtd % 1 ? 2 : 0)} ${x.unidade}</td><td>${euro(x.preco)}</td><td>${euro(cent(x.qtd * x.preco))}</td></tr>`).join('')}</table>
       <div class="tot">${l('Total sem IVA', euro(o.base))}${l(`IVA (${num(o.ivaTaxa)}%)`, euro(o.iva))}${l('TOTAL', euro(o.total), 'forte')}</div>
       ${o.notas ? `<h2>Notas</h2><p style="white-space:pre-wrap">${esc(o.notas)}</p>` : ''}<h2>Condições</h2><p style="white-space:pre-wrap">${esc(P().condOrc)}</p>
@@ -180,7 +182,7 @@ const Comercial = {
       const k = `data-cid="${c.id}" data-id="${o.id}"`, fim = somaDias(o.data, o.validade);
       return `<div class="item"><div class="info"><div class="titulo">${esc(o.numero)} · ${esc(c.nome)}</div><div class="sub">${dataPT(o.data)}${o.obra ? ' · ' + esc(o.obra) : ''} · válido até ${dataPT(fim)}</div>
         <div class="sub"><button type="button" class="badge ${ESTADOS_ORC[o.estado]}" data-orc="estado" ${k} ${pode2 ? '' : 'disabled'}>${o.estado}</button>${o.estado === 'Enviado' && fim < hoje ? '<span class="badge mau">expirou</span>' : ''}</div>
-        <div class="botoes mini-botoes"><button type="button" class="mini" data-orc="pdf" ${k}>📄 PDF</button>${pode2 ? `<button type="button" class="mini" data-orc="email" ${k}>✉️ Email</button>${telefoneWhatsApp(c.telefone) ? `<button type="button" class="mini" data-orc="whatsapp" ${k}>💬 WhatsApp</button>` : ''}${o.estado === 'Aceite' ? `<button type="button" class="mini" data-orc="entrega" ${k}>🏗️ Marcar entrega</button>` : ''}` : ''}</div></div>
+        <div class="botoes mini-botoes"><button type="button" class="mini" data-orc="pdf" ${k}>📄 PDF</button>${pode2 ? `<button type="button" class="mini" data-orc="email" ${k}>✉️ Email</button>${telefoneWhatsApp(c.telefone) ? `<button type="button" class="mini" data-orc="whatsapp" ${k}>💬 WhatsApp</button>` : ''}${o.estado === 'Aceite' ? `<button type="button" class="mini" data-orc="entrega" ${k}>📦 Marcar entrega</button>` : ''}` : ''}</div></div>
         <div class="direita"><span class="valor">${euro(o.base)}</span><small>+ IVA</small>${pode2 ? `<div><button type="button" class="icone" data-orc="editar" ${k} aria-label="Editar">✏️</button><button type="button" class="icone" data-orc="apagar" ${k} aria-label="Apagar">🗑️</button></div>` : ''}</div></div>`;
     }).join('') || vazioMsg('Ainda não fez orçamentos.');
   },
@@ -227,35 +229,32 @@ const Comercial = {
     const out = [], ini = this.minutos(e.hora), fim = ini + (N(e.duracao) || 2) * 60;
     this.entregas().filter(({ e: x }) => x.id !== ignorar && x.data === e.data && x.estado !== 'Cancelada' && (!x.carrinhaId || !e.carrinhaId || x.carrinhaId === e.carrinhaId)).forEach(({ e: x, c }) => {
       const i = this.minutos(x.hora), f = i + (N(x.duracao) || 2) * 60;
-      if (ini < f && i < fim) out.push(`o camião já tem a entrega de ${c.nome} às ${x.hora}`);
+      if (ini < f && i < fim) out.push(`a carrinha já tem a entrega de ${c.nome} às ${x.hora}`);
     });
     const v = dados.carrinhas.find((c) => c.id === e.carrinhaId) || (dados.carrinhas.length === 1 ? dados.carrinhas[0] : null);
-    if (v && N(v.cargaUtil) && N(e.peso) > N(v.cargaUtil)) out.push(`${num(e.peso, 1)} t passa a carga útil (${num(v.cargaUtil, 1)} t)`);
-    if (v && N(v.alcanceGrua) && N(e.distancia) > N(v.alcanceGrua)) out.push(`${num(e.distancia, 1)} m passa o alcance da grua (${num(v.alcanceGrua, 1)} m)`);
-    if (v?.caixa === 'Fixa' && e.descarga === 'Basculamento') out.push('a caixa deste camião é fixa e não bascula');
-    if (e.cabos === 'Sim') out.push('há cabos elétricos perto: combine a descarga antes de ir');
+    if (cargaUtilDe(v) && pesoDe(e) > cargaUtilDe(v)) out.push(`${num(pesoDe(e))} kg é mais do que a carrinha leva (${num(cargaUtilDe(v))} kg)`);
     return out;
   },
   previewEnt() {
     const f = Object.fromEntries(new FormData($('#formEnt'))), ps = f.cliente && f.data && f.hora ? this.problemas(f, this.entEdit?.id) : [];
     $('#avisoEnt').hidden = !ps.length; $('#avisoEnt').innerHTML = ps.map((x) => '⚠️ ' + esc(x[0].toUpperCase() + x.slice(1))).join('<br>');
   },
-  limparEnt() { const f = $('#formEnt'); f.reset(); this.entEdit = null; f.elements.carrinhaId.value = camiaoUnico(); f.elements.data.value = hojeISO(); $('#tituloEnt').textContent = 'Marcar entrega'; $('#cancelarEnt').hidden = true; this.previewEnt(); },
+  limparEnt() { const f = $('#formEnt'); f.reset(); this.entEdit = null; f.elements.carrinhaId.value = carrinhaUnica(); f.elements.data.value = hojeISO(); $('#tituloEnt').textContent = 'Marcar entrega'; $('#cancelarEnt').hidden = true; this.previewEnt(); },
   guardarEnt() {
     const f = Object.fromEntries(new FormData($('#formEnt'))), ps = this.problemas(f, this.entEdit?.id);
     if (ps.length && !confirm(`Atenção:\n\n• ${ps.join('\n• ')}\n\nGuardar mesmo assim?`)) return;
     const c = this.ficha(f.cliente), ant = this.entEdit && this.cli(this.entEdit.cid)?.entregas?.find((x) => x.id === this.entEdit.id);
     const { cliente, ...resto } = f;
-    const e = { ...resto, id: ant?.id || novoId(), estado: ant?.estado || 'Marcada', duracao: N(f.duracao) || 2, peso: N(f.peso), altura: N(f.altura), distancia: N(f.distancia) };
+    const e = { ...resto, id: ant?.id || novoId(), estado: ant?.estado || 'Marcada', duracao: N(f.duracao) || 2, pesoKg: N(f.pesoKg), peso: 0 };
     if (ant) { const de = this.cli(this.entEdit.cid); de.entregas = de.entregas.filter((x) => x.id !== e.id); }
     c.entregas = [...(c.entregas || []), e];
-    this.limparEnt(); guardar(); desenhar(); aviso('🏗️ Entrega marcada');
+    this.limparEnt(); guardar(); desenhar(); aviso('📦 Entrega marcada');
   },
   abrirEnt(cid, id) {
     const e = this.cli(cid)?.entregas?.find((x) => x.id === id), f = $('#formEnt'); if (!e) return;
     f.reset(); this.entEdit = { cid, id };
     [...f.elements].forEach((el) => { if (el.name && e[el.name] != null) el.value = e[el.name] === 0 ? '' : e[el.name]; });
-    f.elements.cliente.value = this.cli(cid).nome; $('#tituloEnt').textContent = '✏️ A editar entrega'; $('#cancelarEnt').hidden = false; this.previewEnt();
+    f.elements.pesoKg.value = pesoDe(e) || ''; f.elements.cliente.value = this.cli(cid).nome; $('#tituloEnt').textContent = '✏️ A editar entrega'; $('#cancelarEnt').hidden = false; this.previewEnt();
     f.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   desenharEntregas() {
@@ -267,12 +266,12 @@ const Comercial = {
     $('#listaEnt').innerHTML = ls.map(({ e, c }) => {
       const k = `data-cid="${c.id}" data-id="${e.id}"`, f = feita(e), ps = f || e.estado === 'Cancelada' ? [] : this.problemas(e, e.id);
       return `<div class="item"><div class="info"><div class="titulo">${e.data === hoje ? 'Hoje' : e.data === somaDias(hoje, 1) ? 'Amanhã' : dataPT(e.data)} às ${esc(e.hora)} · ${esc(c.nome)}</div>
-        <div class="sub">${[e.obra && '📍 ' + esc(e.obra), e.material && esc(e.material) + (N(e.peso) ? ` ${num(e.peso, 1)} t` : ''), e.descarga && esc(e.descarga), N(e.altura) ? `altura ${num(e.altura, 1)} m` : '', N(e.distancia) ? `distância ${num(e.distancia, 1)} m` : ''].filter(Boolean).join(' · ')}</div>
+        <div class="sub">${[e.obra && '📍 ' + esc(e.obra), e.material && esc(e.material) + (pesoDe(e) ? ` ${num(pesoDe(e))} kg` : ''), e.descarga && esc(e.descarga)].filter(Boolean).join(' · ')}</div>
         ${e.acessos || e.notas ? `<div class="sub texto">${esc([e.acessos, e.notas].filter(Boolean).join(' · '))}</div>` : ''}
         <div class="sub">${f ? '<span class="badge ok">✓ Feita</span>' : e.estado === 'Cancelada' ? '<span class="badge neutro">Cancelada</span>' : e.data < hoje ? '<span class="badge mau">por registar</span>' : '<span class="badge medio">Marcada</span>'}</div>
         ${ps.length ? `<div class="sub negativo">⚠️ ${ps.map(esc).join('<br>⚠️ ')}</div>` : ''}
         <div class="botoes mini-botoes">${e.obra ? `<a class="mini botao-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.obra)}">🗺️ Mapa</a>` : ''}
-          ${e.contactoTel ? `<a class="mini botao-link" href="tel:${esc(e.contactoTel.replace(/[^\d+]/g, ''))}">📞 ${esc(e.contactoNome || 'Obra')}</a>` : ''}
+          ${e.contactoTel ? `<a class="mini botao-link" href="tel:${esc(e.contactoTel.replace(/[^\d+]/g, ''))}">📞 ${esc(e.contactoNome || 'Ligar')}</a>` : ''}
           ${!f && e.estado !== 'Cancelada' ? `${pode('guias_pedir') || pode('guias_fazer') ? `<button type="button" class="mini" data-ent="guia" ${k}>📄 Pedir guia</button>` : ''}${pode('viagens_registar') || pode('viagens_editar_todas') ? `<button type="button" class="mini" data-ent="viagem" ${k}>▶️ Registar viagem</button>` : ''}` : ''}</div></div>
         <div class="direita">${this.gere() ? `<div><button type="button" class="icone" data-ent="editar" ${k} aria-label="Editar">✏️</button><button type="button" class="icone" data-ent="apagar" ${k} aria-label="Apagar">🗑️</button></div>${f ? '' : `<button type="button" class="mini" data-ent="cancelar" ${k}>${e.estado === 'Cancelada' ? 'Repor' : 'Cancelar'}</button>`}` : ''}</div></div>`;
     }).join('') || vazioMsg('Sem entregas marcadas.');
@@ -283,12 +282,12 @@ const Comercial = {
     else if (acao === 'cancelar') { e.estado = e.estado === 'Cancelada' ? 'Marcada' : 'Cancelada'; guardar(); desenhar(); }
     else if (acao === 'apagar') { if (confirm('Apagar esta entrega?')) { c.entregas = c.entregas.filter((x) => x !== e); guardar(); desenhar(); aviso('Apagado'); } }
     else if (acao === 'viagem') {
-      preencherViagem({ data: e.data, carrinhaId: e.carrinhaId || camiaoUnico(), cliente: c.nome, origem: e.origem, destino: e.obra, material: e.material, peso: e.peso, descarga: e.descarga, notas: e.notas, tipoPreco: 'hora' },
-        { msg: `🏗️ Entrega de ${esc(c.nome)} (${dataPT(e.data)}). Escreva as horas e os km e guarde.` });
+      preencherViagem({ data: e.data, carrinhaId: e.carrinhaId || carrinhaUnica(), cliente: c.nome, origem: e.origem, destino: e.obra, material: e.material, pesoKg: pesoDe(e), descarga: e.descarga, notas: e.notas, tipoPreco: 'km' },
+        { msg: `📦 Entrega de ${esc(c.nome)} (${dataPT(e.data)}). Escreva os km e o preço e guarde.` });
       $('#formViagens').dataset.entregaId = e.id;
     } else if (acao === 'guia') {
       $('#abas button[data-aba="equipa"]').click(); mostrarSub($('[data-subnav="equipa"]'), 'guias');
-      const g = $('#formGuias').elements; g.data.value = e.data; g.carga.value = e.material || ''; g.quantidade.value = N(e.peso) ? num(e.peso * 1000) + ' kg' : ''; g.origem.value = e.origem || ''; g.destino.value = e.obra || ''; g.cliente.value = c.nome; g.notas.value = `entrega às ${e.hora}`;
+      const g = $('#formGuias').elements; g.data.value = e.data; g.carga.value = e.material || ''; g.quantidade.value = pesoDe(e) ? num(pesoDe(e)) + ' kg' : ''; g.origem.value = e.origem || ''; g.destino.value = e.obra || ''; g.cliente.value = c.nome; g.notas.value = `entrega às ${e.hora}`;
       $('#formGuias').scrollIntoView({ block: 'start' });
     }
   },
@@ -297,7 +296,7 @@ const Comercial = {
   abrirAssinatura(vid) {
     const v = dados.viagens.find((x) => x.id === vid); if (!v) return;
     this.assinar = { vid, tracos: [] };
-    $('#assResumo').innerHTML = `<b>${esc(v.cliente || 'Cliente')}</b><br>${dataPT(v.data)} · ${esc(v.origem || '?')} → ${esc(v.destino || '?')}<br>${[v.material && esc(v.material), N(v.peso) && num(v.peso, 1) + ' t', horasDe(v) && `<b>${num(horasDe(v), 2)} horas</b>`].filter(Boolean).join(' · ')}`;
+    $('#assResumo').innerHTML = `<b>${esc(v.cliente || 'Cliente')}</b><br>${dataPT(v.data)} · ${esc(v.origem || '?')} → ${esc(v.destino || '?')}<br>${[v.material && esc(v.material), pesoDe(v) && num(pesoDe(v)) + ' kg', horasDe(v) && `<b>${num(horasDe(v), 2)} horas</b>`].filter(Boolean).join(' · ')}`;
     $('#assNome').value = ''; $('#caixaAssinatura').hidden = false;
     const cv = $('#assCanvas'); cv.width = 600; cv.height = 240; this.pintar();
   },
@@ -309,14 +308,14 @@ const Comercial = {
     const v = dados.viagens.find((x) => x.id === this.assinar.vid), nome = $('#assNome').value.trim(), n = this.assinar.tracos.reduce((s, t) => s + t.length, 0);
     if (!nome) { aviso('Escreva o nome de quem recebe.'); return; }
     if (n < 5) { aviso('Falta a assinatura.'); return; }
-    v.assinatura = { nome, em: new Date().toISOString(), horas: horasDe(v), peso: N(v.peso), d: this.assinar.tracos.map((t) => 'M' + t.map((p) => p.join(' ')).join('L') + (t.length === 1 ? `L${t[0][0] + 1} ${t[0][1]}` : '')).join('') };
+    v.assinatura = { nome, em: new Date().toISOString(), horas: horasDe(v), pesoKg: pesoDe(v), d: this.assinar.tracos.map((t) => 'M' + t.map((p) => p.join(' ')).join('L') + (t.length === 1 ? `L${t[0][0] + 1} ${t[0][1]}` : '')).join('') };
     $('#caixaAssinatura').hidden = true; guardar(); desenhar(); aviso('✍️ Entrega assinada');
   },
   comprovativo(vid) {
     const v = dados.viagens.find((x) => x.id === vid), a = v?.assinatura; if (!a) return;
     const c = Clientes.fichaPorNome(v.cliente || ''), caminho = /^[ML0-9 .-]*$/.test(a.d) ? a.d : '';
-    this.imprimir(`<h1>Comprovativo de entrega</h1><div class="duas"><div><b>Cliente</b><br>${esc(v.cliente || '—')}${c?.nif ? '<br>NIF ' + esc(c.nif) : ''}</div><div><b>Data:</b> ${dataPT(v.data)}<br><b>Camião:</b> ${esc(nomeCarrinha(v.carrinhaId) || '—')}</div></div>
-      <table><tr><th>Descrição</th><th>Valor</th></tr>${[['Recolha', v.origem], ['Entrega', v.destino], ['Material', v.material], ['Peso', N(a.peso) ? num(a.peso, 1) + ' t' : ''], ['Descarga', v.descarga], ['Horas de serviço', a.horas ? num(a.horas, 2) + ' h' : ''], ['Notas', v.notas]].filter((x) => x[1]).map(([k, x]) => `<tr><td>${k}</td><td style="white-space:normal">${esc(x)}</td></tr>`).join('')}</table>
+    this.imprimir(`<h1>Comprovativo de entrega</h1><div class="duas"><div><b>Cliente</b><br>${esc(v.cliente || '—')}${c?.nif ? '<br>NIF ' + esc(c.nif) : ''}</div><div><b>Data:</b> ${dataPT(v.data)}<br><b>Carrinha:</b> ${esc(nomeCarrinha(v.carrinhaId) || '—')}</div></div>
+      <table><tr><th>Descrição</th><th>Valor</th></tr>${[['Recolha', v.origem], ['Entrega', v.destino], ['Material', v.material], ['Peso', pesoDe(a) ? num(pesoDe(a)) + ' kg' : ''], ['Descarga', v.descarga], ['Horas de serviço', a.horas ? num(a.horas, 2) + ' h' : ''], ['Notas', v.notas]].filter((x) => x[1]).map(([k, x]) => `<tr><td>${k}</td><td style="white-space:normal">${esc(x)}</td></tr>`).join('')}</table>
       <p>Confirmo que recebi o material e o serviço acima descritos.</p><svg class="assinado" viewBox="0 0 600 240"><path d="${caminho}" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/></svg>
       <p><b>${esc(a.nome)}</b><br>Assinado em ${new Date(a.em).toLocaleString('pt-PT')}</p><footer>Não serve de fatura nem de guia de transporte.</footer>`);
   },
@@ -326,7 +325,7 @@ const Comercial = {
     const out = [], hoje = hojeISO(), am = somaDias(hoje, 1);
     if (pode('viagens_registar') || this.gere()) {
       this.entregas().filter(({ e }) => e.estado !== 'Cancelada' && e.data <= am && !this.viagemDa(e.id)).sort((a, b) => (a.e.data + a.e.hora).localeCompare(b.e.data + b.e.hora)).slice(0, 6).forEach(({ e, c }) => out.push({
-        cls: e.data < hoje ? 'mau' : 'medio', icone: '🏗️', txt: e.data < hoje ? `Entrega de ${dataPT(e.data)} por registar` : `${e.data === hoje ? 'Hoje' : 'Amanhã'} às ${e.hora}: entrega`, sub: `${c.nome}${e.obra ? ' · ' + e.obra : ''}`, ir: 'viagens', foco: 'listaEnt' }));
+        cls: e.data < hoje ? 'mau' : 'medio', icone: '📦', txt: e.data < hoje ? `Entrega de ${dataPT(e.data)} por registar` : `${e.data === hoje ? 'Hoje' : 'Amanhã'} às ${e.hora}: entrega`, sub: `${c.nome}${e.obra ? ' · ' + e.obra : ''}`, ir: 'viagens', foco: 'listaEnt' }));
     }
     if (this.gere()) {
       const l = this.porLigar();
@@ -343,7 +342,7 @@ const Comercial = {
 /* ================= Ligações ================= */
 $('#formOrc').addEventListener('input', () => Comercial.previewOrc());
 $('#formOrc').addEventListener('submit', (e) => { e.preventDefault(); Comercial.guardarOrc(); });
-$('#maisLinha').addEventListener('click', () => { $('#linhasOrc').insertAdjacentHTML('beforeend', Comercial.linhaHtml({ tipo: 'km', qtd: 0 })); Comercial.previewOrc(); });
+$('#maisLinha').addEventListener('click', () => { $('#linhasOrc').insertAdjacentHTML('beforeend', Comercial.linhaHtml({ tipo: 'outro', qtd: 1 })); Comercial.previewOrc(); });
 $('#cancelarOrc').addEventListener('click', () => Comercial.limparOrc());
 $('#formEnt').addEventListener('input', () => Comercial.previewEnt());
 $('#formEnt').addEventListener('submit', (e) => { e.preventDefault(); Comercial.guardarEnt(); });
@@ -384,8 +383,9 @@ document.addEventListener('click', (e) => {
   }
 });
 $('#btnObjetivoCusto').addEventListener('click', () => {
-  const c = Comercial.custo().hora; if (c == null) { aviso('Escreva as horas por mês.'); return; }
-  dados.parametros.objetivoHora = Math.ceil(c); guardar(); desenhar(); aviso(`🎯 Objetivo: ${euro(Math.ceil(c))}/hora`);
+  const c = Comercial.custo().km; if (c == null) { aviso('Escreva os km por mês.'); return; }
+  const alvo = Math.ceil(c * 100 - 1e-9) / 100;
+  dados.parametros.precoObjetivo = alvo; guardar(); desenhar(); aviso(`🎯 Objetivo: ${euro(alvo)}/km`);
 });
 $('#assGuardar').addEventListener('click', () => Comercial.guardarAssinatura());
 $('#assLimpar').addEventListener('click', () => { Comercial.assinar.tracos = []; Comercial.pintar(); });

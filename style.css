@@ -625,13 +625,11 @@ textarea:focus { outline: 2px solid var(--marca); outline-offset: 1px; border-co
 #procPonto { margin-top: 10px; }
 .ponto-rh .bloco .l { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--borda); }
 
-/* ============ Camião grua: serviços por tempo ============ */
-#blocoPrecos .seletor { grid-template-columns: repeat(6, 1fr); }
-#blocoPrecos .seletor label { grid-column: span 2; }
-#blocoPrecos .seletor label:nth-child(n+4) { grid-column: span 3; }
+/* ============ Formas de cobrar ============ */
+#blocoPrecos .por-tempo:not(:has(input:checked)) { display: none; }
 .aviso-peso { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; font-size: .9rem; color: var(--vermelho);
   border: 1px solid var(--vermelho); background: var(--cartao-2); }
-#btnValoresCamiao { width: 100%; margin-top: 12px; }
+#btnValoresCarrinha { width: 100%; margin-top: 12px; }
 
 /* ============ Orçamentos, contactos, entregas e assinatura ============ */
 .formulario textarea, details.caixa textarea { width: 100%; margin-top: 5px; padding: 10px 12px; font: inherit; color: var(--texto); background: var(--cartao-2);
@@ -645,7 +643,7 @@ textarea:focus { outline: 2px solid var(--marca); outline-offset: 1px; border-co
 .modal-ass .caixa { width: min(100%, 520px); background: var(--cartao); }
 .modal-ass canvas { width: 100%; aspect-ratio: 600 / 240; background: #fff; border: 2px dashed #999; border-radius: 12px; touch-action: none; display: block; }
 
-/* ============ Verificação do camião ============ */
+/* ============ Verificação da carrinha ============ */
 .ponto { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--borda); font-weight: 600; font-size: .93rem; }
 .ponto small { font-weight: 400; color: var(--suave); }
 .ponto .seletor.tres { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }

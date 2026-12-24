@@ -1,7 +1,7 @@
 'use strict';
 /* =====================================================================
    Equipa: empresa, pessoas, papéis e permissões, férias e folgas,
-   problemas dos camiões. Sincroniza registo a registo com a tabela
+   problemas das carrinhas. Sincroniza registo a registo com a tabela
    "registos" do Supabase (várias pessoas podem trabalhar ao mesmo tempo).
    As regras de quem vê/altera o quê estão também na base de dados
    (supabase/equipa.sql), por isso não dependem só deste ecrã.
@@ -20,8 +20,8 @@ const PERMISSOES = [
   ['abastecimentos_registar', 'Registar abastecimentos'],
   ['abastecimentos_todos', 'Ver e alterar os abastecimentos de todos'],
   ['despesas_registar', 'Registar despesas'],
-  ['carrinhas_gerir', 'Gerir os camiões (datas, revisões)'],
-  ['ocorrencias_gerir', 'Tratar os problemas dos camiões'],
+  ['carrinhas_gerir', 'Gerir as carrinhas (datas, revisões)'],
+  ['ocorrencias_gerir', 'Tratar os problemas das carrinhas'],
   ['ferias_aprovar', 'Aprovar férias e folgas'],
   ['pessoas_gerir', 'Adicionar, alterar e remover pessoas'],
   ['avisos_aniversarios', 'Ser avisado dos aniversários (1 dia antes e no dia)'],
@@ -960,7 +960,7 @@ const Equipa = {
     $('#numEquipa').textContent = numEquipa > 9 ? '9+' : numEquipa;
   },
 
-  // Painel à medida de cada pessoa: hoje, a meu camião, a frota, a equipa (RH)…
+  // Painel à medida de cada pessoa: hoje, a minha carrinha, a frota, a equipa (RH)…
   desenharPainelPessoal() {
     const hoje = hojeISO(), eu = this.user.id, fin = this.pode('financeiro');
     const amanha = (() => { const d = new Date(hoje + 'T00:00:00'); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
@@ -996,7 +996,7 @@ const Equipa = {
       } else if (logistica) {
         const comVan = new Set(turnosHoje.map((t) => t.carrinhaId).filter(Boolean)).size;
         cartoes = [
-          ['Camiões hoje', `${comVan} / ${dados.carrinhas.length}`, ''],
+          ['Carrinhas hoje', `${comVan} / ${dados.carrinhas.length}`, ''],
           ['Problemas abertos', problemasAbertos.length, problemasAbertos.length ? 'vermelho' : ''],
           ['Viagens no mês', vsMes.length, 'destaque'],
         ];
@@ -1054,7 +1054,7 @@ const Equipa = {
       }
     }
 
-    // ---- O meu camião (quem conduz) ----
+    // ---- A minha carrinha (quem conduz) ----
     if (fazViagens && !fin) {
       const turnoHoje = meusTurnos.find((t) => t.data === hoje) || meusTurnos[0];
       const ultV = dados.viagens.filter((v) => this.meu(v) && v.carrinhaId).sort(porDataDesc)[0];
@@ -1064,8 +1064,8 @@ const Equipa = {
         const km = kmAtual(van.id);
         const docs = estadoDocs(van);
         const probs = problemasAbertos.filter((o) => o.carrinhaId === van.id);
-        blocos.push(bloco(`🚛 O meu camião ${placa(van)}`,
-          linha(esc(van.modelo || 'Camião'), km != null ? num(km) + ' km' : '') +
+        blocos.push(bloco(`🚐 A minha carrinha ${placa(van)}`,
+          linha(esc(van.modelo || 'Carrinha'), km != null ? num(km) + ' km' : '') +
           (docs.length ? `<div class="l"><span>${docs.map((d) => `<span class="badge ${d.cls}">${esc(d.txt)}</span>`).join(' ')}</span></div>` : '') +
           (probs.length ? probs.map((o) => linha(`${o.urgencia === 'alta' ? '🔴' : '🔧'} ${esc(o.tipo)}`, esc(o.estado), esc(o.descricao))).join('') : linha('✅ Sem problemas reportados', '')),
           ir('equipa', 'formOcorrencias', '⚠️ Reportar')));
@@ -1080,7 +1080,7 @@ const Equipa = {
       blocos.push(bloco('🗓️ Escala de hoje', turnosHoje.length ? turnosHoje.map((t) => linha(`${esc(Escalas.nome(t))}`, `${t.inicio}–${t.fim}`, [vanDe(t.carrinhaId)?.matricula, t.notas].filter(Boolean).map(esc).join(' · '))).join('')
         : '<div class="vazio-mini">Sem turnos marcados para hoje.</div>', ir('equipa', 'listaEscalas', 'Escalas ›')));
       if (dados.carrinhas.length) {
-        blocos.push(bloco('🚛 Estado da frota', dados.carrinhas.map((c) => {
+        blocos.push(bloco('🚐 Estado da frota', dados.carrinhas.map((c) => {
           const probs = problemasAbertos.filter((o) => o.carrinhaId === c.id);
           const docs = estadoDocs(c).filter((d) => d.alerta);
           const com = turnosHoje.find((t) => t.carrinhaId === c.id);

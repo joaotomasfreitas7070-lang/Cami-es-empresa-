@@ -1,21 +1,19 @@
 'use strict';
 /* =====================================================================
-   Verificação diária do camião (antes de sair) e cartão "Falta atualizar".
+   Verificação diária da carrinha (antes de sair) e cartão "Falta atualizar".
    Um ponto com problema grave cria logo um aviso em Equipa → Problemas.
    ===================================================================== */
 const PONTOS = [
   // chave, texto, grave (não deve sair), tipo do problema
-  ['pneus', 'Pneus e porcas das rodas', true, 'Pneu'],
-  ['travoes', 'Travões e pressão do ar', true, 'Travões'],
+  ['pneus', 'Pneus: pressão, estado e porcas', true, 'Pneu'],
+  ['travoes', 'Travões e travão de mão', true, 'Travões'],
   ['luzes', 'Luzes, piscas e luz de aviso', true, 'Avaria mecânica'],
   ['niveis', 'Óleo, água e fugas no chão', false, 'Avaria mecânica'],
   ['vidros', 'Vidros, espelhos e escovas', false, 'Outro'],
-  ['grua', 'Grua: mangueiras, gancho e patilha', true, 'Avaria mecânica'],
-  ['estab', 'Grua recolhida e estabilizadores trancados', true, 'Avaria mecânica'],
-  ['caixa', 'Caixa, taipais e fechos', true, 'Avaria mecânica'],
-  ['carga', 'Cintas, correntes e carga presa', true, 'Outro'],
-  ['seg', 'Capacete, colete, triângulo e extintor', false, 'Outro'],
-  ['docs', 'Documentos, tacógrafo e guia da carga', false, 'Documentos'],
+  ['caixa', 'Portas, fechos e zona de carga', true, 'Avaria mecânica'],
+  ['carga', 'Cintas e carga presa', true, 'Outro'],
+  ['seg', 'Colete e triângulo', false, 'Outro'],
+  ['docs', 'Documentos e guia da carga', false, 'Documentos'],
 ];
 const Verificacao = {
   pode: () => pode('viagens_registar') || pode('carrinhas_gerir'),
@@ -31,11 +29,11 @@ const Verificacao = {
     const feitos = PONTOS.filter(([k]) => f['p_' + k]).length, graves = PONTOS.filter(([k, , g]) => g && f['p_' + k] === 'mau');
     $('#contaVerif').textContent = `${feitos} de ${PONTOS.length} pontos vistos`;
     $('#avisoVerif').hidden = !graves.length;
-    $('#avisoVerif').innerHTML = graves.length ? `⛔ <b>Não saia com o camião.</b> Resolva primeiro: ${graves.map((p) => p[1].toLowerCase()).join('; ')}.` : '';
+    $('#avisoVerif').innerHTML = graves.length ? `⛔ <b>Não saia com a carrinha.</b> Resolva primeiro: ${graves.map((p) => p[1].toLowerCase()).join('; ')}.` : '';
   },
   guardar() {
     const form = $('#formVerif'), f = Object.fromEntries(new FormData(form)), falta = PONTOS.find(([k]) => !f['p_' + k]);
-    if (!f.carrinhaId) { aviso('Escolha o camião (Mais → Camiões).'); return; }
+    if (!f.carrinhaId) { aviso('Escolha a carrinha (Mais → Carrinhas).'); return; }
     if (falta) { aviso(`Falta ver: ${falta[1]}`); form.elements['p_' + falta[0]][0].closest('.ponto').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const maus = PONTOS.filter(([k]) => f['p_' + k] === 'mau'), semNota = maus.find(([k]) => !f['n_' + k].trim());
     if (semNota) { aviso(`Diga o que se passa: ${semNota[1]}`); form.elements['n_' + semNota[0]].focus(); return; }
@@ -46,16 +44,16 @@ const Verificacao = {
       descricao: `Verificação diária, ${t.toLowerCase()}: ${f['n_' + k].trim()}`, km: f.km === '' ? null : N(f.km), data: hojeISO(), hora, estado: 'Aberto', foto: null, resolucao: '', custo: 0 }));
     const grave = maus.some((p) => p[2]);
     form.reset(); this.mudou(); guardar(); desenhar();
-    aviso(grave ? '⛔ Não saia com o camião. O problema já foi registado.' : maus.length ? '✅ Verificação guardada, com avisos' : '✅ Camião verificado. Boa viagem!');
+    aviso(grave ? '⛔ Não saia com a carrinha. O problema já foi registado.' : maus.length ? '✅ Verificação guardada, com avisos' : '✅ Carrinha verificada. Boa viagem!');
     $('#listaVerif').scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   desenhar() {
     $('#formVerif').hidden = !this.pode();
-    const sel = $('#formVerif').elements.carrinhaId; if (!sel.value) sel.value = camiaoUnico();
+    const sel = $('#formVerif').elements.carrinhaId; if (!sel.value) sel.value = carrinhaUnica();
     const ls = dados.verificacoes.slice().sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora)).slice(0, 60);
     $('#listaVerif').innerHTML = ls.map((v) => {
       const maus = PONTOS.filter(([k]) => v.itens?.[k] === 'mau'), grave = maus.some((p) => p[2]);
-      return `<div class="item"><div class="info"><div class="titulo">${v.data === hojeISO() ? 'Hoje' : dataPT(v.data)} às ${esc(v.hora)} · ${esc(nomeCarrinha(v.carrinhaId) || 'Camião')}</div>
+      return `<div class="item"><div class="info"><div class="titulo">${v.data === hojeISO() ? 'Hoje' : dataPT(v.data)} às ${esc(v.hora)} · ${esc(nomeCarrinha(v.carrinhaId) || 'Carrinha')}</div>
         <div class="sub"><span class="badge ${grave ? 'mau' : maus.length ? 'medio' : 'ok'}">${maus.length ? `${maus.length} problema${maus.length > 1 ? 's' : ''}` : '✓ Tudo bem'}</span>${[v.nome && esc(v.nome), v.km && num(v.km) + ' km'].filter(Boolean).join(' · ')}</div>
         ${maus.map(([k, t]) => `<div class="sub negativo">✕ ${t}: ${esc(v.notas?.[k] || '')}</div>`).join('')}</div></div>`;
     }).join('') || vazioMsg('Ainda não há verificações.');
@@ -64,7 +62,7 @@ const Verificacao = {
   avisos() {
     if (!pode('viagens_registar') || this.hoje().length) return [];
     const ha = Comercial.entregas().some(({ e }) => e.data === hojeISO() && e.estado !== 'Cancelada' && !Comercial.viagemDa(e.id));
-    return ha ? [{ cls: 'medio', icone: '✅', txt: 'Falta verificar o camião hoje', sub: 'Antes de sair para a entrega', ir: 'viagens', foco: 'formVerif' }] : [];
+    return ha ? [{ cls: 'medio', icone: '✅', txt: 'Falta verificar a carrinha hoje', sub: 'Antes de sair para a entrega', ir: 'viagens', foco: 'formVerif' }] : [];
   },
 
   /* ----- O que falta atualizar no Supabase (só o patrão vê) ----- */
@@ -87,7 +85,7 @@ const Verificacao = {
     const patrao = !!Equipa.empresa && Equipa.eu?.papel === 'patrao', el = $('#faltaAtualizar');
     if (!patrao) { el.hidden = true; return; }
     this.verFuncao();
-    const sql = Equipa.v8 === false, fun = this.versaoFuncao != null && this.versaoFuncao < 2;
+    const sql = Equipa.v8 === false, fun = this.versaoFuncao != null && this.versaoFuncao < 3;
     el.hidden = !sql && !fun;
     const ref = new URL(window.FROTA_NUVEM.url).hostname.split('.')[0], base = `https://supabase.com/dashboard/project/${ref}`;
     if (sql) this.buscar('sql', 'supabase/equipa-8.sql'); if (fun) this.buscar('fun', 'supabase/functions/notificar/index.ts');

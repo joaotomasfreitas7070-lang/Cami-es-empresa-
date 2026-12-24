@@ -5,43 +5,40 @@ Site simples para gerir a empresa de transportes. Substitui as folhas Excel de c
 ## Separadores
 - **📊 Painel** – resultado do mês igual ao Excel: receita − gasóleo − portagens − comida − custos fixos − reserva de manutenção
   = lucro antes do ordenado; depois o custo do ordenado, sobra/falta, ordenado que a empresa aguenta, faturas por cobrar,
-  resumo por semana (segunda a domingo) e por camião.
+  resumo por semana (segunda a domingo) e por carrinha.
 - **🚚 Viagens** – uma linha por viagem (cliente, origem → destino, km carregado/vazio, receita, portagens, comida, outros,
-  nº fatura, estado). Mostra logo o preço por hora (ou por km), o preço mínimo, o lucro e a avaliação (OK / Abaixo do objetivo / PREJUÍZO).
+  nº fatura, estado). Mostra logo o preço por km, o preço mínimo, o lucro e a avaliação (OK / Abaixo do objetivo / PREJUÍZO).
   Toque em "Por cobrar" para marcar como pago. ✏️ para editar.
 - **⛽ Abastecer** – km do conta-quilómetros, litros e valor → média L/100km real. O gasóleo das viagens é estimado com esta média.
 - **💸 Despesas** – manutenção, pneus e avarias (saem da reserva) e outros gastos.
 - **⚙️ Mais** – cópias de segurança, exportar para Excel, carrinhas, custos fixos e parâmetros (preço objetivo, reserva, ordenado…).
 
-## 🏗️ Camião com grua (atualização 8)
-Não precisa de correr nada no Supabase: os campos novos ficam dentro dos registos que já existem.
-- **Viagens**: cobrar **à hora**, **meio-dia**, **dia**, valor acordado ou por km. Serviço *Regular* ou *Pontual* (com mínimo de horas),
-  km a cobrar além dos incluídos, material, peso e forma de descarga. Avisa se a carga passa a carga útil do camião.
-- **Preços**: tabela em *Mais → Parâmetros*. O botão **Usar valores do camião grua** aplica 65 €/h regular, 70 €/h pontual (mín. 2 h),
-  260 € meio-dia, 480 € dia, 1,50 €/km depois de 30 km, e estimativas de consumo (35 L/100 km) e reserva (0,20 €/km).
-  Um cliente pode ter o seu próprio preço à hora na ficha.
-- **Camiões**: caixa (basculante/fixa), carga útil, alcance da grua e validade da inspeção da grua, do tacógrafo e do alvará, com avisos.
-  Para receber estes três também na notificação diária, voltar a publicar a função `notificar`.
-- As viagens antigas (por km ou valor acordado) ficam iguais. Nos registos, os camiões continuam guardados como `carrinhas`.
+## 🚐 Carrinhas (atualização 11)
+O site voltou a trabalhar com carrinhas (sem alvará). A versão do camião com grua está guardada no ramo `claude/camiao-grua`.
+Não é preciso correr nada no Supabase para o site funcionar.
+- **Viagens**: preço por km ou valor acordado, mercadoria, peso em **kg** e forma de descarga. Avisa se a carga passa o que a carrinha leva.
+- **Carrinhas**: peso bruto e quanto pode levar. Com 2 500 kg ou mais de peso bruto, avisa que é preciso alvará.
+- **Preços**: *Mais → Parâmetros*. O botão **Usar valores das carrinhas** aplica 0,70 €/km, 8 L/100 km, reserva 0,08 €/km e gasóleo a 1,91 €/L.
+- **Custo real por km** (Mais): (custos fixos + ordenados) ÷ km com carga por mês, mais gasóleo e reserva.
+- **Registos antigos**: o peso em toneladas (`peso`) é lido por `pesoDe()` e passa a kg (`pesoKg`) ao editar; viagens e orçamentos à hora continuam a abrir.
 
 ## 📝 Orçamentos, contactos, entregas e assinatura (atualização 9)
 Não precisa de correr nada no Supabase. Código em `comercial.js`.
 - **Orçamentos** (Viagens → Orçamentos): numeração por ano, tabela de preços, IVA, PDF com logo, envio por email/WhatsApp e estado. Mostra só a quem vê preços quanto sobra.
 - **Contactos**: estado de cada empresa, histórico e data para voltar a ligar (aviso no Painel). Dá para colar uma lista.
-- **Entregas**: dia, hora, obra, acessos, altura e distância. Avisa de horas sobrepostas, peso, alcance e cabos. Passa a viagem com um toque.
+- **Entregas**: dia, hora, morada, acessos. Avisa de horas sobrepostas e de peso a mais. Passa a viagem com um toque.
 - **✍️ Assinatura** na viagem, com comprovativo em PDF. Avisa se as horas mudarem depois de assinadas.
-- **Custo real por hora** (Mais): custos fixos + ordenados ÷ horas pagas por mês, mais gasóleo e reserva.
-- **Camião**: horas de grua e revisão da grua por horas, formação do operador. **Pessoas**: validade do CAM.
+- **Pessoas**: validade do CAM.
 - Orçamentos, entregas e histórico ficam dentro do registo do cliente (`clientes`); a assinatura fica na viagem. Não criar tipos novos em
   `TIPOS_SYNC` sem primeiro mudar `registos_tipo_check` no Supabase: um registo recusado é retirado do dispositivo.
 
 ## ✅ Verificação diária e preços protegidos (atualização 10)
 Em *Mais*, o Patrão vê o cartão **Falta atualizar no Supabase**, com o código pronto a copiar. Desaparece quando estiver feito.
-- **Verificação** (Viagens → Verificação): 11 pontos antes de sair. Um problema cria logo um aviso em Equipa; se for grave, diz para não sair.
+- **Verificação** (Viagens → Verificação): 9 pontos antes de sair. Um problema cria logo um aviso em Equipa; se for grave, diz para não sair.
 - **`supabase/equipa-8.sql`**: tipos `comercial` e `verificacoes`. Sem ela, tudo funciona, mas as verificações ficam só no telemóvel de quem as fez.
 - **Preços**: com a atualização 8, orçamentos, preços dos clientes, tabela de preços e ordenado vão no registo `comercial`, que só chega a quem
   tem a permissão *precos*. Ver `Privado` em `equipa.js`: separa antes de enviar e volta a juntar ao receber.
-- **`notificar`** (versão 2): entregas de hoje e amanhã, contactos para ligar, revisão da grua por horas e lembrete da verificação.
+- **`notificar`** (versão 3): entregas de hoje e amanhã, contactos para ligar e lembrete da verificação.
 
 ## Onde ficam os dados
 Sempre no navegador do dispositivo (funciona sem internet). Com a conta ligada em **⚙️ Mais → Guardar na internet**,

@@ -4,27 +4,32 @@
 const CHAVE = 'gestao-frota-v1';
 
 const PARAMETROS_BASE = {
-  precoObjetivo: 0.85, reserva: 0.08, consumo: 7, precoGasoleo: 2.10,
-  // Camião com grua: tabela de preços por tempo (sem IVA)
+  precoObjetivo: 0.70, reserva: 0.08, consumo: 8, precoGasoleo: 1.91,
+  // Preços por tempo: já não se escolhem, ficam para as viagens antigas à hora
   precoHoraRegular: 65, precoHoraPontual: 70, minHoras: 2, precoMeioDia: 260, precoDia: 480,
   kmIncluidos: 30, precoKmExtra: 1.5, objetivoHora: 60,
-  // Custo por hora (estimativas) e orçamentos
-  horasMes: 120, kmHora: 20, iva: 23, validadeOrc: 30,
-  condOrc: 'Preços com camião, grua e motorista/operador incluídos.\nO tempo conta desde a saída da base até ao fim da descarga.\nAté 30 km de Amarante não são cobrados quilómetros.\nServiço pontual com mínimo de 2 horas.\nO cliente garante um acesso seguro para o camião e espaço para abrir a grua.\nPagamento a 30 dias, por fatura.',
+  // Custo por km (300 km carregados × 22 dias) e orçamentos
+  kmMes: 6600, horasMes: 120, kmHora: 20, iva: 23, validadeOrc: 30,
+  condOrc: 'Preços com carrinha e motorista incluídos.\nO peso e as medidas da carga têm de ser confirmados antes da recolha.\nPagamento de 50% na recolha e 50% na entrega.',
   empTelefone: '913 968 566', empEmail: 'transportesfreitaslda@gmail.com', empMorada: 'Amarante', empNif: '', empAlvara: '',
   ordenado: 1000, ss: 11, irs: 15, encargos: 25.675, subsidios: '1',
 };
+// Condições que o site trazia para o camião: são trocadas sozinhas se nunca foram mudadas à mão.
+const COND_CAMIAO = 'Preços com camião, grua e motorista/operador incluídos.\nO tempo conta desde a saída da base até ao fim da descarga.\nAté 30 km de Amarante não são cobrados quilómetros.\nServiço pontual com mínimo de 2 horas.\nO cliente garante um acesso seguro para o camião e espaço para abrir a grua.\nPagamento a 30 dias, por fatura.';
 const FIXOS_BASE = [
   // Seguros: valores provisórios até chegarem as cotações
-  ['Seguro do camião', 150], ['Seguro de mercadorias (CMR)', 100], ['Seguro de responsabilidade civil', 50],
+  ['Seguro da carrinha', 150], ['Seguro de mercadorias (CMR)', 100], ['Seguro de responsabilidade civil', 50],
   ['Seguro de acidentes de trabalho', 50], ['Contabilista', 60], ['IUC e inspeção (provisão)', 15],
   ['Claude Pro', 22], ['Outros fixos', 40],
 ];
-// Valores a aplicar com o botão "Usar valores do camião grua" (consumo e reserva são estimativas).
-const VALORES_CAMIAO = {
-  precoHoraRegular: 65, precoHoraPontual: 70, minHoras: 2, precoMeioDia: 260, precoDia: 480,
-  kmIncluidos: 30, precoKmExtra: 1.5, objetivoHora: 60, consumo: 35, reserva: 0.20,
-};
+// Valores a aplicar com o botão "Usar valores das carrinhas" (a reserva é uma estimativa).
+const VALORES_CARRINHA = { precoObjetivo: 0.70, consumo: 8, reserva: 0.08, precoGasoleo: 1.91 };
+// Os valores do camião (35 L/100 km) ainda estão guardados?
+const parametrosDeCamiao = () => N(P().consumo) >= 20;
+// Peso em kg. Os registos do tempo do camião tinham o peso em toneladas (campo "peso").
+const pesoDe = (o) => N(o?.pesoKg) || Math.round(N(o?.peso) * 1000);
+const cargaUtilDe = (c) => N(c?.cargaUtilKg) || Math.round(N(c?.cargaUtil) * 1000);
+const LIMITE_ALVARA = 2500; // kg de peso bruto: a partir daqui é preciso alvará do IMT
 const CATEGORIAS_RESERVA = ['Manutenção / revisão', 'Pneus', 'Avaria / reparação', 'Manutenção'];
 
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -38,7 +43,7 @@ function normalizar(d, semPadroes = false) {
     salarios: d.salarios || [], processamentos: d.processamentos || [], clientes: d.clientes || [], escalas: d.escalas || [], guias: d.guias || [], mensagens: d.mensagens || [], ponto: d.ponto || [],
     comercial: d.comercial || [], verificacoes: d.verificacoes || [],
     custosFixos: d.custosFixos || (semPadroes ? [] : FIXOS_BASE.map(([nome, valor]) => ({ id: novoId(), nome, valor, periodo: 'Mensal' }))),
-    parametros: { ...PARAMETROS_BASE, ...(d.parametros || {}) },
+    parametros: { ...PARAMETROS_BASE, ...(d.parametros || {}), ...(d.parametros?.condOrc === COND_CAMIAO ? { condOrc: PARAMETROS_BASE.condOrc } : {}) },
     ultimaCopia: d.ultimaCopia || null,
     alterado: d.alterado || null,
   };
@@ -133,7 +138,7 @@ function custoOrdenadoMes() {
 const DIVISOR = { Mensal: 1, Trimestral: 3, Semestral: 6, Anual: 12 };
 const fixosMes = () => dados.custosFixos.reduce((s, f) => s + N(f.valor) / (DIVISOR[f.periodo] || 1), 0);
 
-// Abastecimentos ordenados por km, com a distância desde o anterior da mesmo camião.
+// Abastecimentos ordenados por km, com a distância desde o anterior da mesma carrinha.
 function abastecimentosComDistancia() {
   const grupos = {};
   dados.abastecimentos.forEach((a) => (grupos[a.carrinhaId] ||= []).push(a));
@@ -148,7 +153,7 @@ function abastecimentosComDistancia() {
   return out;
 }
 
-// Custo de gasóleo por km: média real (abastecimentos) do camião → da frota → parâmetros.
+// Custo de gasóleo por km: média real (abastecimentos) da carrinha → da frota → parâmetros.
 function gasoleoPorKm(carrinhaId) {
   const abast = abastecimentosComDistancia().filter((a) => a.temAnterior);
   const calc = (lista) => {
@@ -371,7 +376,7 @@ function preencherSelects() {
     let html = '';
     if (sel.classList.contains('comGeral')) html = '<option value="">Geral (empresa)</option>';
     else if (sel.classList.contains('semCarrinha')) html = '<option value="">—</option>';
-    else if (!dados.carrinhas.length) html = '<option value="">Adicione um camião em ⚙️ Mais</option>';
+    else if (!dados.carrinhas.length) html = '<option value="">Adicione uma carrinha em ⚙️ Mais</option>';
     html += dados.carrinhas.map((c) => `<option value="${c.id}">${esc(nomeCarrinha(c.id))}</option>`).join('');
     sel.innerHTML = html;
     if ([...sel.options].some((o) => o.value === atual) && atual) sel.value = atual;
@@ -386,18 +391,17 @@ function linhaR(rotulo, valor, extra = '') {
   return `<div class="r ${extra}"><span>${rotulo}</span><b>${valor}</b></div>`;
 }
 
-// Km atual de um camião (último registo do conta-quilómetros).
+// Km atual de uma carrinha (último registo do conta-quilómetros).
 function kmAtual(id) {
   const kms = dados.abastecimentos.filter((a) => a.carrinhaId === id).map((a) => N(a.km));
   return kms.length ? Math.max(...kms) : null;
 }
 
-// Resumo técnico do camião (caixa, carga útil, grua)
-const fichaCamiao = (c) => [c.caixa ? `Caixa ${esc(c.caixa.toLowerCase())}` : '', N(c.cargaUtil) ? `carga útil ${num(c.cargaUtil, 1)} t` : '',
-  N(c.alcanceGrua) ? `grua até ${num(c.alcanceGrua, 1)} m` : '', horasGrua(c) ? `grua com ${num(horasGrua(c), 1)} h` : ''].filter(Boolean).join(' · ');
+// Resumo técnico da carrinha
+const fichaCarrinha = (c) => [N(c.pesoBruto) ? `peso bruto ${num(c.pesoBruto)} kg` : '', cargaUtilDe(c) ? `leva até ${num(cargaUtilDe(c))} kg` : ''].filter(Boolean).join(' · ');
 
-// Estado dos documentos e da revisão de um camião.
-const DOCS = [['seguro', 'Seguro'], ['inspecao', 'Inspeção'], ['iuc', 'IUC'], ['inspecaoGrua', 'Inspeção da grua'], ['tacografo', 'Tacógrafo'], ['alvara', 'Alvará / licença'], ['formacaoGrua', 'Formação do operador de grua']];
+// Estado dos documentos e da revisão de uma carrinha.
+const DOCS = [['seguro', 'Seguro'], ['inspecao', 'Inspeção'], ['iuc', 'IUC']];
 function estadoDocs(c) {
   const out = [];
   const hoje = new Date(hojeISO());
@@ -418,15 +422,9 @@ function estadoDocs(c) {
       else out.push({ cls: 'ok', txt: `Revisão daqui a ${num(falta)} km` });
     }
   }
-  if (N(c.revisaoGruaHoras)) {
-    const falta = N(c.revisaoGruaHoras) - horasGrua(c);
-    out.push(falta <= 0 ? { cls: 'mau', txt: `Revisão da grua em atraso (${num(-falta, 1)} h)`, alerta: true }
-      : { cls: falta <= 25 ? 'medio' : 'ok', txt: `Revisão da grua daqui a ${num(falta, 1)} h`, alerta: falta <= 25 });
-  }
+  if (N(c.pesoBruto) >= LIMITE_ALVARA) out.push({ cls: 'mau', txt: `Precisa de alvará: ${num(c.pesoBruto)} kg de peso bruto`, alerta: true });
   return out;
 }
-// Horas de trabalho da grua: as que já tinha + as registadas nas viagens
-const horasGrua = (c) => N(c.horasGruaIni) + dados.viagens.filter((v) => v.carrinhaId === c.id).reduce((s, v) => s + N(v.horasGrua), 0);
 
 function desenharAvisos() {
   const avisos = [];
@@ -446,6 +444,7 @@ function desenharAvisos() {
   if (typeof Equipa !== 'undefined') avisos.push(...Equipa.avisos());
   if (typeof Comercial !== 'undefined') avisos.push(...Comercial.avisos());
   if (typeof Verificacao !== 'undefined') avisos.push(...Verificacao.avisos());
+  if (parametrosDeCamiao() && pode('financeiro')) avisos.push({ cls: 'medio', icone: '🚐', txt: 'As contas ainda usam o consumo do camião', sub: 'Toque aqui e carregue em "Usar valores das carrinhas"', ir: 'mais', foco: 'btnValoresCarrinha' });
   const peso = { mau: 0, medio: 1, ok: 2 };
   avisos.sort((a, b) => (peso[a.cls] ?? 1) - (peso[b.cls] ?? 1));
   $('#blocoAvisos').hidden = !avisos.length;
@@ -463,9 +462,9 @@ function desenharPainel() {
   $('#totKm').textContent = `${num(t.km)} (${pct(t.pctVazio)})`;
   $('#totMedia').textContent = t.media == null ? '—' : num(t.media, 1) + ' L';
   const semPreco = t.precoHora == null && t.precoKm == null;
-  $('#rotPreco').textContent = t.precoHora == null && t.precoKm != null ? '€ / km carregado' : '€ / hora';
-  $('#totPrecoKm').textContent = semPreco ? '—' : euro(t.precoHora ?? t.precoKm);
-  $('#totPrecoKm').className = semPreco ? '' : precoMedioOk(t) ? 'positivo' : 'negativo';
+  $('#rotPreco').textContent = t.precoHora != null && t.precoKm == null ? '€ / hora' : '€ / km carregado';
+  $('#totPrecoKm').textContent = semPreco ? '—' : euro(t.precoKm ?? t.precoHora);
+  $('#totPrecoKm').className = semPreco ? '' : precoMedioOk(t.kp > 0 ? { ...t, h: 0 } : t) ? 'positivo' : 'negativo';
 
   if (mes) { const [a, m] = mes.split('-'); $('#tituloPeriodo').textContent = `de ${MESES[Number(m) - 1]} ${a}`; }
   else $('#tituloPeriodo').textContent = `(tudo · ${t.meses} ${t.meses === 1 ? 'mês' : 'meses'})`;
@@ -521,7 +520,7 @@ function desenharPainel() {
     $('#tabelaSemanas').innerHTML = html + '<caption style="caption-side:bottom;text-align:left;padding:8px;color:var(--suave);font-size:.78rem">* Lucro das viagens, antes de custos fixos e reserva.</caption>';
   }
 
-  // Por camião (só faz sentido com 2 ou mais)
+  // Por carrinha (só faz sentido com 2 ou mais)
   $('#blocoCarrinhas').hidden = dados.carrinhas.length < 2;
   $('#listaPainel').innerHTML = dados.carrinhas.map((c) => {
     const r = resumoPeriodo(c.id);
@@ -591,17 +590,16 @@ function desenharMetaMes(t) {
   const atual = mes === hojeISO().slice(0, 7);
   const [a, m] = mes.split('-').map(Number);
   const diasFaltam = atual ? new Date(a, m, 0).getDate() - Number(hojeISO().slice(8)) : 0;
-  // cada hora ao preço objetivo deixa: preço − (gasóleo + reserva) dos km dessa hora (média real; sem registos, 25 km/h)
-  const kmPorHora = t.h > 0 ? t.kh / t.h : 25;
-  const margemHora = N(P().objetivoHora) - kmPorHora * (gasoleoPorKm() + N(P().reserva));
-  const horasFalta = margemHora > 1 ? falta / margemHora : null;
+  // cada km carregado ao preço objetivo deixa: preço − gasóleo/km − reserva/km
+  const margemKm = N(P().precoObjetivo) - gasoleoPorKm() - N(P().reserva);
+  const kmFalta = margemKm > 0.05 ? falta / margemKm : null;
   caixa.classList.toggle('cumprida', falta <= 0);
   caixa.innerHTML = `<div class="meta-topo"><b>🎯 ${falta > 0 ? (atual ? 'Quanto falta faturar este mês' : 'Faltou faturar neste mês') : 'Custos do mês pagos'}</b>
       <span>${euro(t.receita)} de ${euro(precisa)} · ${Math.round(feito * 100)}%</span></div>
     <div class="meta-barra"><div style="width:${feito * 100}%"></div></div>
     <p>${falta > 0
     ? `${atual ? 'Faltam' : 'Ficaram a faltar'} <b>${euro(falta)}</b> para pagar os custos fixos, o gasóleo, ${t.salarios ? 'os salários, ' : ''}a reserva e o seu ordenado${atual && diasFaltam > 0 ? ` (faltam ${diasFaltam} dia${diasFaltam > 1 ? 's' : ''} para o fim do mês)` : ''}.`
-      + (horasFalta && atual ? ` São cerca de <b>${num(Math.ceil(horasFalta))} horas de serviço</b> a ${euro(P().objetivoHora)}/hora.` : '')
+      + (kmFalta && atual ? ` São cerca de <b>${num(kmFalta)} km carregados</b> a ${euro(P().precoObjetivo)}/km.` : '')
     : `✅ Já pagou tudo o que o mês custa, incluindo o seu ordenado. O que entrar a mais é lucro: <b>+${euro(-falta)}</b> até agora.`}</p>`;
 }
 
@@ -661,7 +659,7 @@ function desenharListas() {
   const precos = pode('precos');
   if (!precos && FiltroV.estado !== 'todas') FiltroV.estado = 'todas';
   const selCar = $('#filtroCarrinhaViagens');
-  selCar.innerHTML = '<option value="">Todos os camiões</option>' + dados.carrinhas.map((c) => `<option value="${c.id}">${esc(c.matricula)}</option>`).join('');
+  selCar.innerHTML = '<option value="">Todas as carrinhas</option>' + dados.carrinhas.map((c) => `<option value="${c.id}">${esc(c.matricula)}</option>`).join('');
   selCar.value = dados.carrinhas.some((c) => c.id === FiltroV.carrinha) ? FiltroV.carrinha : '';
   selCar.hidden = dados.carrinhas.length < 2;
   $$('#filtroViagens .chip').forEach((c) => c.classList.toggle('ativo', c.dataset.f === FiltroV.estado));
@@ -689,7 +687,7 @@ function desenharListas() {
     const rota = v.origem || v.destino ? `${esc(v.origem || '?')} → ${esc(v.destino || '?')}` : esc(v.cliente || 'Viagem');
     const detalhes = [dataPT(v.data), v.cliente && (v.origem || v.destino) ? esc(v.cliente) : '',
       c.kmTotal ? `${num(c.kmTotal)} km${N(v.kmVazio) ? ` (${num(v.kmVazio)} vazio)` : ''}` : '',
-      v.material ? esc(v.material) + (N(v.peso) ? ` ${num(v.peso, 1)} t` : '') : '', c.horas ? `${num(c.horas, c.horas % 1 ? 1 : 0)} h` : '',
+      v.material ? esc(v.material) + (pesoDe(v) ? ` ${num(pesoDe(v))} kg` : '') : '', c.horas ? `${num(c.horas, c.horas % 1 ? 1 : 0)} h` : '',
       precos && c.precoHora != null && N(v.receita) ? `${euro(c.precoHora)}/h` : '', precos && c.precoKm != null ? `${euro(c.precoKm)}/km` : '', precos && v.fatura ? 'Fat. ' + esc(v.fatura) : '',
       dados.carrinhas.length > 1 && v.carrinhaId ? esc(nomeCarrinha(v.carrinhaId)) : '',
       typeof Equipa !== 'undefined' ? Equipa.autor(v) : ''].filter(Boolean).join(' · ');
@@ -734,7 +732,7 @@ function desenharListas() {
         <div>${podeEditar('despesas', d) ? btnEditar('despesas', d.id) + btnApagar('despesas', d.id) : ''}</div></div></div>`).join('')
     : vazioMsg('Sem despesas neste período.');
 
-  // Camiões
+  // Carrinhas
   $('#listaCarrinhas').innerHTML = dados.carrinhas.length ? dados.carrinhas.map((c) => {
     const km = kmAtual(c.id);
     const docs = estadoDocs(c).map((d) => `<span class="badge ${d.cls}">${d.txt}</span>`).join('');
@@ -742,9 +740,9 @@ function desenharListas() {
         <span class="placa"><i>P</i><span>${esc(c.matricula)}</span></span>
         <div>${pode('carrinhas_gerir') ? btnEditar('carrinhas', c.id) + btnApagar('carrinhas', c.id) : ''}</div></div>
       <div class="modelo">${esc(c.modelo || 'Modelo por indicar')}${km != null ? ' · ' + num(km) + ' km' : ''}</div>
-      ${fichaCamiao(c) ? `<div class="sub">${fichaCamiao(c)}</div>` : ''}
+      ${fichaCarrinha(c) ? `<div class="sub">${fichaCarrinha(c)}</div>` : ''}
       <div class="docs">${docs || '<span class="badge neutro">Sem datas registadas</span>'}</div></div>`;
-  }).join('') : vazioMsg('Ainda não adicionou camiões.');
+  }).join('') : vazioMsg('Ainda não adicionou carrinhas.');
 }
 
 function desenharFixos() {
@@ -859,6 +857,7 @@ function editar(tipo, id) {
     const tp = reg.tipoPreco || (reg.precoKm != null ? 'km' : 'fechado');
     form.querySelector(`[name=tipoPreco][value=${tp}]`).checked = true;
     form.elements.receita.value = reg.receita || '';
+    form.elements.pesoKg.value = pesoDe(reg) || '';
   }
   if (tipo === 'viagens') {
     desenharAnexosForm(reg);
@@ -866,6 +865,7 @@ function editar(tipo, id) {
       ? `Fatura guardada: ${reg.faturaNome || 'ficheiro'}. Escolha outro ficheiro só se a quiser substituir.`
       : 'Ainda sem fatura. Escolha o PDF ou tire uma foto.';
   }
+  if (tipo === 'carrinhas') form.elements.cargaUtilKg.value = cargaUtilDe(reg) || '';
   form.dataset.editId = id;
   form.querySelector('.tituloForm').textContent = '✏️ A editar';
   form.querySelector('.cancelar').hidden = false;
@@ -878,11 +878,11 @@ function preencherViagem(campos, { guia = null, msg = '' } = {}) {
   sairEdicao(form);
   $('#abas button[data-aba="viagens"]').click();
   mostrarSub($('[data-subnav="viagens"]'), 'viagens');
-  const tp = campos.tipoPreco || (campos.precoKm != null ? 'km' : N(campos.receita) ? 'fechado' : 'hora');
+  const tp = campos.tipoPreco || (campos.precoKm != null ? 'km' : N(campos.receita) ? 'fechado' : 'km');
   if (pode('precos')) form.querySelector(`[name=tipoPreco][value=${tp}]`).checked = true;
   const valores = { ...campos, data: campos.data || hojeISO() };
   ['data', 'carrinhaId', 'cliente', 'origem', 'destino', 'kmCarregado', 'kmVazio', 'portagens', 'alimentacao', 'outros', 'notas', 'precoKm', 'receita',
-    'horas', 'servico', 'precoHora', 'precoBloco', 'kmExtra', 'precoKmExtra', 'material', 'peso', 'descarga'].forEach((k) => {
+    'horas', 'servico', 'precoHora', 'precoBloco', 'kmExtra', 'precoKmExtra', 'material', 'pesoKg', 'descarga'].forEach((k) => {
     const el = form.elements[k];
     if (!el || valores[k] == null || valores[k] === '' || (k !== 'data' && valores[k] === 0)) return;
     if (k === 'carrinhaId' && ![...el.options].some((o) => o.value === valores[k])) return;
@@ -924,9 +924,9 @@ ligarFormulario('#formViagens', 'viagens', (f, editId) => {
     const idV = editId || novoId();
     if (!anexosDoForm(idV)) return null;
     // Quem não vê preços (ex: condutor) regista só a viagem; os valores ficam para a contabilidade/logística.
-    const base = antigaV || { tipoPreco: 'hora', receita: 0, precoKm: null, estado: 'Pendente', fatura: '', faturaFicheiro: null, faturaNome: null };
+    const base = antigaV || { tipoPreco: 'km', receita: 0, precoKm: null, estado: 'Pendente', fatura: '', faturaFicheiro: null, faturaNome: null };
     const tempo = { servico: base.servico || 'regular', precoHora: base.precoHora ?? null, precoBloco: base.precoBloco ?? null, kmExtra: N(base.kmExtra), precoKmExtra: base.precoKmExtra ?? null,
-      horas: N(f.horas), horasGrua: N(f.horasGrua), material: f.material, peso: N(f.peso), descarga: f.descarga,
+      horas: N(f.horas), material: f.material, pesoKg: N(f.pesoKg), peso: 0, descarga: f.descarga,
       assinatura: antigaV?.assinatura, entregaId: antigaV?.entregaId || $('#formViagens').dataset.entregaId };
     // horas corrigidas pelo condutor numa viagem já com preço à hora: a receita acompanha
     if (antigaV?.tipoPreco === 'hora' && N(antigaV.receita) > 0) base.receita = receitaTempo({ ...antigaV, horas: tempo.horas });
@@ -953,8 +953,8 @@ ligarFormulario('#formViagens', 'viagens', (f, editId) => {
   const t = porTempo(f) ? precosTempo(f) : null;
   return {
   servico: f.servico, horas: N(f.horas), precoHora: f.tipoPreco === 'hora' ? t.hora : null, precoBloco: t && f.tipoPreco !== 'hora' ? t.bloco : null,
-  kmExtra: t ? N(f.kmExtra) : 0, precoKmExtra: t ? t.kmExtra : null, material: f.material, peso: N(f.peso), descarga: f.descarga,
-  horasGrua: N(f.horasGrua), assinatura: antiga?.assinatura, entregaId: antiga?.entregaId || $('#formViagens').dataset.entregaId,
+  kmExtra: t ? N(f.kmExtra) : 0, precoKmExtra: t ? t.kmExtra : null, material: f.material, pesoKg: N(f.pesoKg), peso: 0, descarga: f.descarga,
+  assinatura: antiga?.assinatura, entregaId: antiga?.entregaId || $('#formViagens').dataset.entregaId,
   id, anexos: antiga?.anexos || anexosDaGuia(daGuia), guiaId: antiga?.guiaId || daGuia?.id || null, tipoPreco: f.tipoPreco, data: f.data, carrinhaId: f.carrinhaId || '', cliente: f.cliente.trim(), origem: f.origem.trim(), destino: f.destino.trim(),
   kmCarregado: N(f.kmCarregado), kmVazio: N(f.kmVazio), receita, precoKm: f.tipoPreco === 'km' ? N(f.precoKm) : null,
   portagens: N(f.portagens), alimentacao: N(f.alimentacao), outros: N(f.outros),
@@ -964,7 +964,7 @@ ligarFormulario('#formViagens', 'viagens', (f, editId) => {
 }, '🚚 Viagem guardada');
 
 ligarFormulario('#formAbastecer', 'abastecimentos', (f, editId) => {
-  if (!f.carrinhaId) { aviso('Adicione primeiro um camião em ⚙️ Mais.'); return null; }
+  if (!f.carrinhaId) { aviso('Adicione primeiro uma carrinha em ⚙️ Mais.'); return null; }
   const km = N(f.km);
   const outros = dados.abastecimentos.filter((a) => a.carrinhaId === f.carrinhaId && a.id !== editId);
   const ultimo = outros.length ? Math.max(...outros.map((a) => a.km)) : null;
@@ -980,10 +980,11 @@ ligarFormulario('#formDespesas', 'despesas', (f) => ({
 ligarFormulario('#formCarrinhas', 'carrinhas', (f, editId) => {
   const matricula = f.matricula.trim().toUpperCase();
   if (dados.carrinhas.some((c) => c.matricula === matricula && c.id !== editId)) { aviso('Essa matrícula já existe.'); return null; }
-  return { matricula, modelo: f.modelo.trim(), caixa: f.caixa, cargaUtil: N(f.cargaUtil), alcanceGrua: N(f.alcanceGrua),
-    inspecaoGrua: f.inspecaoGrua, tacografo: f.tacografo, alvara: f.alvara, formacaoGrua: f.formacaoGrua, horasGruaIni: N(f.horasGruaIni), revisaoGruaHoras: N(f.revisaoGruaHoras), seguro: f.seguro, inspecao: f.inspecao, iuc: f.iuc,
+  const pesoBruto = N(f.pesoBruto);
+  if (pesoBruto >= LIMITE_ALVARA && !confirm(`Com ${num(pesoBruto)} kg de peso bruto já é preciso alvará. Sem alvará, tem de ser inferior a 2 500 kg.\n\nGuardar mesmo assim?`)) return null;
+  return { matricula, modelo: f.modelo.trim(), pesoBruto, cargaUtilKg: N(f.cargaUtilKg), cargaUtil: 0, seguro: f.seguro, inspecao: f.inspecao, iuc: f.iuc,
     revisaoKm: f.revisaoKm === '' ? null : N(f.revisaoKm) };
-}, '🚛 Camião guardado');
+}, '🚐 Carrinha guardado');
 
 /* Pré-visualização da viagem (ver se uma carga compensa) */
 // Receita conforme a forma de cobrar: km carregado × preço/km, ou valor acordado.
@@ -1000,6 +1001,7 @@ function mostrarTipoPreco() {
   const tempo = porTempo(f), aHora = f.tipoPreco === 'hora';
   $('#campoPrecoKm').hidden = f.tipoPreco !== 'km';
   $('#blocoTempo').hidden = !tempo;
+  $('#campoHoras').hidden = !tempo;
   $('#campoServico').hidden = $('#campoPrecoHora').hidden = !aHora;
   $('#campoPrecoBloco').hidden = !tempo || aHora;
   $('#campoReceita').hidden = !fechado;
@@ -1031,12 +1033,10 @@ function atualizarPreview() {
   const f = Object.fromEntries(new FormData(form));
   f.receita = receitaDoForm(f);
   const el = $('#previewViagem');
-  const camiao = dados.carrinhas.find((c) => c.id === f.carrinhaId);
-  const excesso = camiao && N(camiao.cargaUtil) > 0 && N(f.peso) > N(camiao.cargaUtil);
-  const granel = camiao?.caixa === 'Fixa' && f.descarga === 'Basculamento';
-  $('#avisoPeso').hidden = !excesso && !granel;
-  $('#avisoPeso').innerHTML = [excesso ? `⛔ <b>Peso a mais:</b> ${num(f.peso, 1)} t e o camião leva ${num(camiao.cargaUtil, 1)} t. Divida em mais viagens.` : '',
-    granel ? '⛔ Este camião tem caixa fixa: não descarrega a bascular.' : ''].filter(Boolean).join('<br>');
+  const van = dados.carrinhas.find((c) => c.id === f.carrinhaId);
+  const excesso = cargaUtilDe(van) > 0 && N(f.pesoKg) > cargaUtilDe(van);
+  $('#avisoPeso').hidden = !excesso;
+  $('#avisoPeso').innerHTML = excesso ? `⛔ <b>Peso a mais:</b> ${num(f.pesoKg)} kg e a carrinha leva ${num(cargaUtilDe(van))} kg. Não aceite a carga inteira.` : '';
   if (!N(f.kmCarregado) && !(porTempo(f) ? N(f.horas) || f.tipoPreco !== 'hora' && (N(f.kmVazio) || f.cliente) : N(f.receita))) { el.innerHTML = ''; return; }
   const c = calcViagem(f);
   el.innerHTML = [
@@ -1074,10 +1074,10 @@ $('#formParametros').addEventListener('change', (e) => {
   guardar(); desenhar(); aviso('Parâmetros guardados');
 });
 
-$('#btnValoresCamiao').addEventListener('click', () => {
-  if (!confirm('Usar os valores do camião com grua?\n\n65 €/h regular · 70 €/h pontual (mín. 2 h)\nMeio-dia 260 € · Dia 480 €\nKm extra 1,50 € depois de 30 km\nConsumo 35 L/100 km e reserva 0,20 €/km (estimativas)\n\nSubstitui os valores atuais destes campos. Pode mudá-los depois.')) return;
-  Object.assign(dados.parametros, VALORES_CAMIAO);
-  guardar(); desenhar(); aviso('🏗️ Valores do camião aplicados');
+$('#btnValoresCarrinha').addEventListener('click', () => {
+  if (!confirm('Usar os valores das carrinhas?\n\nPreço objetivo 0,70 €/km\nConsumo 8 L/100 km\nReserva de manutenção 0,08 €/km\nGasóleo 1,91 €/L\n\nSubstitui os valores atuais destes campos. Pode mudá-los depois.')) return;
+  Object.assign(dados.parametros, VALORES_CARRINHA);
+  guardar(); desenhar(); aviso('🚐 Valores das carrinhas aplicados');
 });
 
 /* ================= Cliques nas listas ================= */
@@ -1097,7 +1097,7 @@ document.addEventListener('click', (e) => {
     if (!v) return;
     preencherViagem({ carrinhaId: v.carrinhaId, cliente: v.cliente, origem: v.origem, destino: v.destino, kmCarregado: v.kmCarregado, kmVazio: v.kmVazio,
       portagens: v.portagens, alimentacao: v.alimentacao, outros: v.outros, tipoPreco: v.tipoPreco, precoKm: v.precoKm, receita: v.tipoPreco === 'fechado' ? v.receita : null,
-      horas: v.horas, servico: v.servico, precoHora: v.precoHora, precoBloco: v.precoBloco, kmExtra: v.kmExtra, precoKmExtra: v.precoKmExtra, material: v.material, peso: v.peso, descarga: v.descarga },
+      horas: v.horas, servico: v.servico, precoHora: v.precoHora, precoBloco: v.precoBloco, kmExtra: v.kmExtra, precoKmExtra: v.precoKmExtra, material: v.material, pesoKg: pesoDe(v), descarga: v.descarga },
     { msg: `↻ Cópia da viagem de ${dataPT(v.data)} (${esc(v.origem || '?')} → ${esc(v.destino || '?')}). Confirme os km e a data e guarde.` });
     aviso('↻ Viagem copiada para hoje — confirme e guarde');
     return;
@@ -1125,7 +1125,7 @@ document.addEventListener('click', (e) => {
   const { tipo, id } = b.dataset;
   if (tipo === 'carrinhas') {
     const usada = ['abastecimentos', 'despesas', 'viagens'].some((k) => dados[k].some((x) => x.carrinhaId === id));
-    if (!confirm(usada ? 'Este camião tem registos. Apagar o camião e os seus abastecimentos? (viagens e despesas ficam guardadas)' : 'Apagar este camião?')) return;
+    if (!confirm(usada ? 'Esta carrinha tem registos. Apagar a carrinha e os seus abastecimentos? (viagens e despesas ficam guardadas)' : 'Apagar esta carrinha?')) return;
     dados.abastecimentos = dados.abastecimentos.filter((a) => a.carrinhaId !== id);
     ['despesas', 'viagens'].forEach((k) => dados[k].forEach((x) => { if (x.carrinhaId === id) x.carrinhaId = ''; }));
   } else if (!confirm(tipo === 'clientes' ? 'Apagar este cliente? Os orçamentos, as entregas marcadas e o histórico dele também são apagados.' : 'Apagar este registo?')) return;
@@ -1212,23 +1212,23 @@ function csv(linhas) {
 }
 
 function csvViagens() {
-  const linhas = [['Data', 'Semana do mês', 'Camião', 'Cliente', 'Origem (carga)', 'Destino (descarga)', 'Km carregado', 'Km em vazio',
+  const linhas = [['Data', 'Semana do mês', 'Carrinha', 'Cliente', 'Origem (carga)', 'Destino (descarga)', 'Km carregado', 'Km em vazio',
     'Km total', 'Receita (€)', 'Gasóleo estimado (€)', 'Portagens (€)', 'Alimentação / Estadia (€)', 'Outros (€)', 'Gastos totais (€)',
     'LUCRO / PREJUÍZO (€)', 'Margem (%)', 'Preço por km carregado (€)', 'Preço mínimo (€/km)', 'Avaliação', 'Nº fatura', 'Estado pagamento', 'Notas',
-    'Horas', 'Preço por hora (€)', 'Km extra cobrados', 'Material', 'Peso (t)', 'Descarga', 'Horas de grua', 'Assinado por']];
+    'Horas', 'Preço por hora (€)', 'Km extra cobrados', 'Material', 'Peso (kg)', 'Descarga', 'Assinado por']];
   dados.viagens.filter((v) => noPeriodo(v.data)).sort((a, b) => a.data.localeCompare(b.data)).forEach((v) => {
     const c = calcViagem(v);
     linhas.push([dataPT(v.data), semanaDoMes(v.data), nomeCarrinha(v.carrinhaId), v.cliente, v.origem, v.destino, N(v.kmCarregado), N(v.kmVazio),
       c.kmTotal, N(v.receita), c.gasoleo, N(v.portagens), N(v.alimentacao), N(v.outros), c.gastos, c.lucro,
       c.margem == null ? '' : c.margem * 100, c.precoKm ?? '', c.minimoKm ?? '', c.aval?.txt || '', v.fatura, v.estado, v.notas,
-      c.horas || '', c.precoHora ?? '', N(v.kmExtra) || '', v.material || '', N(v.peso) || '', v.descarga || '', N(v.horasGrua) || '', v.assinatura?.nome || '']);
+      c.horas || '', c.precoHora ?? '', N(v.kmExtra) || '', v.material || '', pesoDe(v) || '', v.descarga || '', v.assinatura?.nome || '']);
   });
   return csv(linhas);
 }
 $('#btnCsvViagens').addEventListener('click', () => descarregar(`viagens-${mes || 'tudo'}.csv`, csvViagens(), 'text/csv;charset=utf-8'));
 
 function csvGastos() {
-  const linhas = [['Tipo', 'Data', 'Camião', 'Categoria', 'Descrição', 'Km', 'Litros', 'Valor (€)']];
+  const linhas = [['Tipo', 'Data', 'Carrinha', 'Categoria', 'Descrição', 'Km', 'Litros', 'Valor (€)']];
   dados.abastecimentos.filter((a) => noPeriodo(a.data)).forEach((a) =>
     linhas.push(['Abastecimento', dataPT(a.data), nomeCarrinha(a.carrinhaId), 'Gasóleo', '', a.km, a.litros, a.valor]));
   dados.despesas.filter((d) => noPeriodo(d.data)).forEach((d) =>
@@ -1293,7 +1293,7 @@ async function zipContabilista() {
 $('#btnZipContabilista').addEventListener('click', zipContabilista);
 
 $('#btnApagarTudo').addEventListener('click', () => {
-  if (!confirm('Apagar TODOS os dados (viagens, abastecimentos, despesas, camiões)? Guarde uma cópia antes!')) return;
+  if (!confirm('Apagar TODOS os dados (viagens, abastecimentos, despesas, carrinhas)? Guarde uma cópia antes!')) return;
   if (!confirm('Tem mesmo a certeza? Não dá para desfazer.')) return;
   dados = normalizar({ parametros: dados.parametros, custosFixos: dados.custosFixos });
   guardar(); desenhar(); aviso('Dados apagados');

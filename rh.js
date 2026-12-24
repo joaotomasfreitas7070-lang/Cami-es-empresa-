@@ -359,7 +359,7 @@ const Escalas = {
     lista.forEach((o) => {
       if (o.id === t.id || !this.sobrepoe(o, t)) return;
       if (o.membroId === t.membroId) out.push(`${this.nome(t)} já tem turno ${o.inicio}–${o.fim}`);
-      else if (t.carrinhaId && o.carrinhaId === t.carrinhaId) out.push(`o camião já está com ${this.nome(o)} (${o.inicio}–${o.fim})`);
+      else if (t.carrinhaId && o.carrinhaId === t.carrinhaId) out.push(`a carrinha já está com ${this.nome(o)} (${o.inicio}–${o.fim})`);
     });
     return out;
   },
@@ -537,9 +537,9 @@ const Relatorios = {
         ${vs.map((v) => { const c = calcViagem(v); return `<tr><td>${dataPT(v.data)} · ${esc(v.origem || '?')} → ${esc(v.destino || '?')}${v.cliente ? ' · ' + esc(v.cliente) : ''}</td>
           <td>${num(c.kmTotal)}</td><td>${euro(v.receita)}</td><td>${euro(c.gastos)}</td><td>${euro(c.lucro)}</td><td>${esc(v.fatura || '')}</td><td>${esc(v.estado || 'Pendente')}</td></tr>`; }).join('')}
         <tr class="t"><td>Total</td><td>${num(t.km)}</td><td>${euro(t.receita)}</td><td></td><td></td><td></td><td></td></tr></table>
-      ${ds.length ? `<h2>Despesas</h2><table><tr><th>Data · categoria · descrição</th><th>Camião</th><th>Valor</th></tr>
+      ${ds.length ? `<h2>Despesas</h2><table><tr><th>Data · categoria · descrição</th><th>Carrinha</th><th>Valor</th></tr>
         ${ds.map((d) => `<tr><td>${dataPT(d.data)} · ${esc(d.categoria)}${d.descricao ? ' · ' + esc(d.descricao) : ''}</td><td>${esc((nomeCarrinha(d.carrinhaId) || 'Geral').split(' · ')[0])}</td><td>${euro(d.valor)}</td></tr>`).join('')}</table>` : ''}
-      ${ab.length ? `<h2>Gasóleo</h2><table><tr><th>Camião</th><th>Abastecimentos</th><th>Litros</th><th>Valor</th></tr>
+      ${ab.length ? `<h2>Gasóleo</h2><table><tr><th>Carrinha</th><th>Abastecimentos</th><th>Litros</th><th>Valor</th></tr>
         ${dados.carrinhas.map((c) => { const l = ab.filter((a) => a.carrinhaId === c.id); return l.length ? `<tr><td>${esc(c.matricula)}</td><td>${l.length}</td><td>${num(l.reduce((s, a) => s + N(a.litros), 0), 1)}</td><td>${euro(l.reduce((s, a) => s + N(a.valor), 0))}</td></tr>` : ''; }).join('')}</table>` : ''}
       ${procs.length ? `<h2>Salários</h2>${this.tabelaSalarios(procs)}` : ''}
       <h2>Custos fixos (mensais)</h2><table><tr><th>Item</th><th>Periodicidade</th><th>€/mês</th></tr>
