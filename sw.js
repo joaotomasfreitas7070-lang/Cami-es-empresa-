@@ -1,9 +1,9 @@
 // Guarda uma cópia do site no dispositivo para abrir sem internet.
 // Estratégia: tenta sempre a versão mais recente da internet; sem rede usa a cópia.
-const CACHE = 'freitas-v27';
+const CACHE = 'freitas-v28';
 const FICHEIROS = [
   './', 'index.html', 'style.css', 'app.js', 'equipa.js', 'ponto.js', 'rh.js', 'pdf.js', 'comercial.js', 'verificacao.js', 'config.js', 'manifest.webmanifest',
-  'img/capa.png', 'img/logo.png', 'img/logo-128.png', 'img/logo-simples.png', 'img/favicon.png', 'img/icone-carrinha-180.png',
+  'img/capa.png', 'img/icone-carrinha-192.png', 'img/logo-simples.png', 'img/favicon.png', 'img/icone-carrinha-180.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js',
 ];
 

@@ -504,7 +504,7 @@ const Relatorios = {
 
   imprimir(titulo, sub, corpo) {
     const emp = (typeof Equipa !== 'undefined' && Equipa.empresa?.nome) || 'Transportes Freitas';
-    $('#impressao').innerHTML = `${this.estilo}<div class="rel"><header><img src="img/logo-128.png" alt="">
+    $('#impressao').innerHTML = `${this.estilo}<div class="rel"><header><img src="img/icone-carrinha-192.png" alt="">
       <h1>${esc(titulo)}<small>${esc(emp)} · ${esc(sub)}</small></h1></header>${corpo}
       <footer>Gerado em ${new Date().toLocaleString('pt-PT')} pelo site de gestão da ${esc(emp)}.</footer></div>`;
     const img = $('#impressao img');

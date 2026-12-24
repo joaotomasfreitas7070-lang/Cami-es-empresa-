@@ -1603,6 +1603,29 @@ $('#nuvemSair').addEventListener('click', () => Nuvem.sair());
 // (o arranque — desenhar() e Nuvem.iniciar() — está no fim de equipa.js)
 
 // Permite abrir o site sem internet (cópia guardada no dispositivo).
+/* ================= Atualização automática ================= */
+// Tem de ser igual ao número de CACHE em sw.js. O telemóvel guarda a página aberta durante dias:
+// ao voltar ao site, compara com a internet e abre a versão nova.
+const VERSAO = 28;
+let porGuardar = false; // há texto escrito num formulário
+document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest('form')) porGuardar = true; }, true);
+document.addEventListener('submit', () => { porGuardar = false; }, true);
+async function verVersao(aPedido = false) {
+  try {
+    const n = Number((await (await fetch('sw.js?ver=' + Date.now(), { cache: 'no-store' })).text()).match(/freitas-v(\d+)/)?.[1]);
+    if (!(n > VERSAO)) { if (aPedido) aviso(`✅ Já tem a versão mais recente (${VERSAO})`); return; }
+    let tentada = 0; try { tentada = Number(sessionStorage.getItem('frota-versao')); } catch (e) { /* */ }
+    if (!aPedido && (porGuardar || tentada === n)) { $('#novaVersao').hidden = false; return; }
+    try { sessionStorage.setItem('frota-versao', n); } catch (e) { /* */ }
+    location.reload();
+  } catch (e) { if (aPedido) aviso('Sem internet. Tente mais tarde.'); }
+}
+$('#numVersao').textContent = `Versão ${VERSAO}`;
+$('#btnVersao').addEventListener('click', () => verVersao(true));
+$('#novaVersao').addEventListener('click', () => location.reload());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verVersao(); });
+if (location.protocol.startsWith('http')) setTimeout(verVersao, 2500);
+
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }

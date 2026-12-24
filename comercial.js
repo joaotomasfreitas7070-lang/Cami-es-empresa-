@@ -194,7 +194,12 @@ const Comercial = {
   // Mostra o orçamento pronto e deixa enviar o PDF (Email, WhatsApp, Ficheiros…)
   async verOrc(cid, id) {
     const c = this.cli(cid), o = c?.orcamentos?.find((x) => x.id === id); if (!o) return;
-    try { await OrcPdf.preparar(); } catch (e) { /* sai sem logótipo */ }
+    // o logótipo nunca pode prender o PDF: ao fim de 3 segundos sai sem ele
+    try { await Promise.race([OrcPdf.preparar(), new Promise((ok) => setTimeout(ok, 3000))]); } catch (e) { /* sai sem logótipo */ }
+    try { this.mostrarOrc(c, o); } catch (e) { aviso('❌ Não consegui gerar o PDF: ' + (e.message || e)); }
+  },
+  mostrarOrc(c, o) {
+    const cid = c.id, id = o.id;
     const pags = OrcPdf.desenho(c, o), nome = `Orcamento ${String(o.numero).replace('/', '-')} Transportes Freitas.pdf`;
     this.pronto = { cid, id, ficheiro: new File([OrcPdf.paraPdf(pags, `Orçamento ${o.numero}`)], nome, { type: 'application/pdf' }) };
     $('#orcTitulo').textContent = `📝 Orçamento ${o.numero} pronto`;

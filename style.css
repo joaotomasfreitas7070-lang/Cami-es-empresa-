@@ -47,7 +47,7 @@ body {
 body::before {
   content: "";
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: url("img/logo.png") center 58% / min(88vw, 560px) no-repeat;
+  background: url("img/capa.png") center 58% / min(88vw, 560px) no-repeat;
   opacity: var(--marca-agua);
 }
 
@@ -68,7 +68,7 @@ h3 { font-size: .95rem; margin: 16px 0 0; }
   box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
 }
 .marca { display: flex; align-items: center; gap: 10px; max-width: 900px; margin: 0 auto; }
-.marca img { width: 46px; height: 46px; border-radius: 50%; flex: none; }
+.marca img { width: 50px; height: 50px; border-radius: 11px; flex: none; }
 .marca-texto { display: flex; flex-direction: column; line-height: 1; font-style: italic; }
 .marca-texto small { font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #fff; }
 .marca-texto strong { font-size: 1.45rem; font-weight: 800; color: var(--marca); letter-spacing: .02em; }
@@ -655,3 +655,8 @@ textarea:focus { outline: 2px solid var(--marca); outline-offset: 1px; border-co
 #orcVer { overflow: auto; margin: 10px 0; border: 1px solid var(--borda); background: #777; }
 #caixaOrc #orcVer canvas { display: block; width: 100%; height: auto; aspect-ratio: 595 / 842; border: 0; border-radius: 0; }
 #orcVer canvas + canvas { margin-top: 8px; }
+
+/* ============ Versão do site ============ */
+.linha-versao { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 14px 0 4px; color: var(--suave); font-size: .9rem; }
+.nova-versao { position: fixed; left: 16px; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 12px); z-index: 70; padding: 14px; border: 0; border-radius: 12px; background: var(--marca); color: #fff; font-weight: 700; }
+@media print { .nova-versao { display: none !important; } }
