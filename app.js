@@ -756,14 +756,18 @@ function desenharListas() {
   }).join('') : vazioMsg('Ainda não adicionou carrinhas.');
 }
 
+let aEscreverFixo = false; // ao passar de um campo para o outro a lista não se refaz (o campo tocado perdia-se)
 function desenharFixos() {
-  $('#listaFixos').innerHTML = dados.custosFixos.map((f) => `<div class="fixo" data-id="${f.id}">
+  $('#totalFixos').textContent = euro(fixosMes());
+  const lista = $('#listaFixos'), ids = dados.custosFixos.map((f) => f.id).join();
+  if ((aEscreverFixo || lista.contains(document.activeElement)) && lista.dataset.ids === ids) return;
+  lista.dataset.ids = ids;
+  lista.innerHTML = dados.custosFixos.map((f) => `<div class="fixo" data-id="${f.id}">
       <input class="fixoNome" data-campo="nome" value="${esc(f.nome)}" placeholder="Nome do custo" aria-label="Nome">
       <input data-campo="valor" type="number" step="0.01" inputmode="decimal" value="${f.valor}" aria-label="Valor (€)">
       <select data-campo="periodo" aria-label="Periodicidade">${Object.keys(DIVISOR)
         .map((k) => `<option ${k === f.periodo ? 'selected' : ''}>${k}</option>`).join('')}</select>
       ${btnApagar('custosFixos', f.id)}</div>`).join('') || vazioMsg('Sem custos fixos.');
-  $('#totalFixos').textContent = euro(fixosMes());
 }
 
 function desenharParametros() {
@@ -1070,7 +1074,8 @@ $('#listaFixos').addEventListener('change', (e) => {
   if (!linha || !campo) return;
   const f = dados.custosFixos.find((x) => x.id === linha.dataset.id);
   f[campo] = campo === 'valor' ? N(e.target.value) : e.target.value;
-  guardar(); desenhar();
+  guardar(); aEscreverFixo = true;
+  try { desenhar(); } finally { aEscreverFixo = false; }
 });
 $('#btnNovoFixo').addEventListener('click', () => {
   dados.custosFixos.push({ id: novoId(), nome: '', valor: 0, periodo: 'Mensal' });
@@ -1608,7 +1613,7 @@ $('#nuvemSair').addEventListener('click', () => Nuvem.sair());
 /* ================= Atualização automática ================= */
 // Tem de ser igual ao número de CACHE em sw.js. O telemóvel guarda a página aberta durante dias:
 // ao voltar ao site, compara com a internet e abre a versão nova.
-const VERSAO = 31;
+const VERSAO = 32;
 let porGuardar = false; // há texto escrito num formulário
 document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest('form')) porGuardar = true; }, true);
 document.addEventListener('submit', () => { porGuardar = false; }, true);

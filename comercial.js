@@ -145,6 +145,7 @@ const Comercial = {
   },
   guardarOrc() {
     const f = Object.fromEntries(new FormData($('#formOrc'))), linhas = this.linhasTodas().filter((l) => l.auto || l.qtd > 0 || l.preco > 0 || l.descricao);
+    if (!f.cliente.trim()) { aviso('Escreva o nome do cliente.'); return; }
     if (!linhas.length) { aviso(f.modo === 'km' ? 'Escreva os km com carga.' : 'Escreva o valor do transporte.'); return; }
     if (linhas.some((l) => !l.descricao || !(l.qtd > 0) || !(l.preco > 0))) { aviso('Falta a descrição, a quantidade ou o preço de um valor.'); return; }
     const c = this.ficha(f.cliente), ant = this.orcEdit && this.cli(this.orcEdit.cid)?.orcamentos?.find((x) => x.id === this.orcEdit.id);
@@ -276,6 +277,7 @@ const Comercial = {
   limparEnt() { const f = $('#formEnt'); f.reset(); this.entEdit = null; f.elements.carrinhaId.value = carrinhaUnica(); f.elements.data.value = hojeISO(); $('#tituloEnt').textContent = 'Marcar entrega'; $('#cancelarEnt').hidden = true; this.previewEnt(); },
   guardarEnt() {
     const f = Object.fromEntries(new FormData($('#formEnt'))), ps = this.problemas(f, this.entEdit?.id);
+    if (!f.cliente.trim()) { aviso('Escreva o nome do cliente.'); return; }
     if (ps.length && !confirm(`Atenção:\n\n• ${ps.join('\n• ')}\n\nGuardar mesmo assim?`)) return;
     const c = this.ficha(f.cliente), ant = this.entEdit && this.cli(this.entEdit.cid)?.entregas?.find((x) => x.id === this.entEdit.id);
     const { cliente, ...resto } = f;

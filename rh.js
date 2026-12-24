@@ -440,8 +440,8 @@ const Escalas = {
 /* ===================== CLIENTES ===================== */
 const Clientes = {
   procura: '', aberto: null,
-  chave: (n) => (n || '').trim().toLowerCase(),
-  fichaPorNome(n) { return dados.clientes.find((c) => this.chave(c.nome) === this.chave(n)); },
+  chave: (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(), // sem acentos nem espaços a mais
+  fichaPorNome(n) { const k = this.chave(n); return k ? dados.clientes.find((c) => c.nome === n) || dados.clientes.find((c) => this.chave(c.nome) === k) : undefined; },
   stats(nome) {
     const k = this.chave(nome);
     const vs = dados.viagens.filter((v) => this.chave(v.cliente) === k).sort(porDataDesc);
@@ -906,8 +906,9 @@ ligarFormulario('#formFicha', 'salarios', (f, editId) => {
 
 ligarFormulario('#formClientes', 'clientes', (f, editId) => {
   const nome = f.nome.trim();
-  const outro = Clientes.fichaPorNome(nome);
-  if (outro && outro.id !== editId) { aviso('Já existe um cliente com esse nome.'); return null; }
+  if (!nome) { aviso('Escreva o nome do cliente.'); return null; }
+  const outro = Clientes.fichaPorNome(nome), eraEste = editId && Clientes.chave(dados.clientes.find((c) => c.id === editId)?.nome) === Clientes.chave(nome);
+  if (outro && outro.id !== editId && !eraEste) { aviso('Já existe um cliente com esse nome.'); return null; }
   const antigo = editId ? dados.clientes.find((c) => c.id === editId) : null;
   // Se o nome mudou, as viagens antigas passam para o nome novo.
   if (antigo && Clientes.chave(antigo.nome) !== Clientes.chave(nome)) {

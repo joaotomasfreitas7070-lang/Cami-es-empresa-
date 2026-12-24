@@ -733,3 +733,6 @@ details.opcional[open] { padding-bottom: 14px; }
 .mais-acoes { font-weight: 800; font-size: 1.2rem; }
 @media screen { body::before { display: none; } }
 .lista + .abrir-form, #painelPonto:not(:empty) { margin-top: 12px; }
+
+/* botão de abrir o formulário: não fica colado ao que está por cima (Férias, Guias) */
+:not(h2):not(.subnav) + .abrir-form { margin-top: 14px; }
