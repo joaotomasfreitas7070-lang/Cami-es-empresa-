@@ -1,6 +1,6 @@
 // Guarda uma cópia do site no dispositivo para abrir sem internet.
 // Estratégia: tenta sempre a versão mais recente da internet; sem rede usa a cópia.
-const CACHE = 'freitas-v33';
+const CACHE = 'freitas-v34';
 const FICHEIROS = [
   './', 'index.html', 'style.css', 'app.js', 'equipa.js', 'ponto.js', 'rh.js', 'pdf.js', 'comercial.js', 'verificacao.js', 'organizar.js', 'config.js', 'manifest.webmanifest',
   'img/capa.png', 'img/icone-carrinha-192.png', 'img/logo-simples.png', 'img/favicon.png', 'img/icone-carrinha-180.png',
