@@ -3,7 +3,7 @@
 --  Cole tudo no Supabase → SQL Editor → New query → Run (uma vez).
 --  Pode ser o mesmo projeto Supabase do site dos transportes: as tabelas
 --  daqui começam todas por "casas" e não tocam nas outras.
---  Depois corra "2-casas-do-excel.sql" para carregar as casas.
+--  Depois carregue as casas com o ficheiro guardado à parte (não está no repositório).
 -- =====================================================================
 
 create extension if not exists pg_net with schema extensions;

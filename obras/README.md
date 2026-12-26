@@ -35,7 +35,7 @@ Adicionar ao ecrã principal), iOS 16.4 ou mais recente.
 ## Instalar (uma vez)
 Projeto Supabase próprio (organização "Casas empresa", ref `pxeykqczmjffadtmiqwt`), separado dos transportes. Já está instalado: base de dados, 33 casas e função dos avisos.
 1. Supabase → **SQL Editor** → colar `supabase/1-criar-tabelas.sql` → Run.
-2. Colar `supabase/2-casas-do-excel.sql` → Run (33 casas ativas de Portugal do Excel; as riscadas ficaram de fora).
+2. Carregar as casas com o ficheiro SQL guardado à parte. Nunca o pôr aqui: o repositório é público e tem moradas.
 3. **Edge Functions → Deploy a new function → Via editor**, nome **`casas-avisos`**, colar
    `supabase/functions/casas-avisos/index.ts` → Deploy. Nas definições da função, **desligar "Verify JWT"**.
    Se o Supabase lhe der outro nome, ponha esse nome em `config.js` (`funcao`).
