@@ -17,7 +17,7 @@ const membroPorId = (id) => (typeof Equipa !== 'undefined' ? Equipa.membros.find
 /* ===================== SALÁRIOS ===================== */
 const SAL_PARAM_ID = 'sal-parametros';
 const SAL_BASE = {
-  salarioMinimo: 920, saPadrao: 6, ssEmpresa: 23.75, ssTrabalhador: 11, fct: 1, seguroAT: 1,
+  salarioMinimo: 920, saPadrao: 6, ssEmpresa: 23.75, ssTrabalhador: 11, fct: 0, seguroAT: 1,
   multHe1: 1.25, multHe2: 1.375, multHeDescanso: 1.5, mesSubFerias: 6, mesSubNatal: 12,
 };
 const CATEGORIA_POR_PAPEL = {
@@ -28,7 +28,9 @@ const CATEGORIA_POR_PAPEL = {
 const Salarios = {
   aberto: null,
 
-  param() { return { ...SAL_BASE, ...(dados.salarios.find((x) => x.id === SAL_PARAM_ID) || {}) }; },
+  // Taxas do mês pedido: as do Estado (regras.js) e as que foram mudadas à mão.
+  param(m = this.mesAtual()) { return Regras.juntar(SAL_BASE, dados.salarios.find((x) => x.id === SAL_PARAM_ID) || {}, m); },
+  baseDe(f, m = this.mesAtual()) { return Regras.ordenado(f, m); },
   fichas() { return dados.salarios.filter((x) => x.id !== SAL_PARAM_ID); },
   fichaDe(membroId) { return this.fichas().find((f) => f.membroId === membroId); },
   mesAtual() { return mes || hojeISO().slice(0, 7); },
@@ -38,7 +40,7 @@ const Salarios = {
   },
 
   // Ordenado fixo + horas extra; 14 ordenados (subsídios nos meses definidos); sem km/ajudas de custo.
-  calc(p, f = this.fichaDe(p.membroId), q = this.param()) {
+  calc(p, f = this.fichaDe(p.membroId), q = this.param(p.mes)) {
     const base = N(p.base ?? f?.ordenadoBase);
     const horas = N(f?.horasSemana) || 40;
     const valorHora = base * 12 / (52 * horas);
@@ -60,7 +62,7 @@ const Salarios = {
   valores(p) { return ['Fechado', 'Pago'].includes(p.estado) && p.valores ? p.valores : this.calc(p); },
   // Custo médio de um mês normal, com os subsídios de férias e de Natal repartidos por 12 (para o custo por km).
   custoMedioMes() {
-    return this.fichas().reduce((s, f) => { const b = N(f.ordenadoBase); return s + this.calc({ membroId: f.membroId, base: b, diasTrabalhados: 22, subFerias: b / 12, subNatal: b / 12 }, f).custo; }, 0);
+    return this.fichas().reduce((s, f) => { const m = hojeISO().slice(0, 7), b = this.baseDe(f, m); return s + this.calc({ mes: m, membroId: f.membroId, base: b, diasTrabalhados: 22, subFerias: b / 12, subNatal: b / 12 }, f).custo; }, 0);
   },
   custoPeriodo() {
     return (dados.processamentos || []).filter((p) => noPeriodo(p.mes + '-01')).reduce((s, p) => s + N(this.valores(p).custo), 0);
@@ -76,11 +78,11 @@ const Salarios = {
   },
 
   novo(m, membro) {
-    const f = this.fichaDe(membro.id), q = this.param(), { mm } = this.limitesMes(m);
+    const f = this.fichaDe(membro.id), q = this.param(m), base = this.baseDe(f, m), { mm } = this.limitesMes(m);
     return {
       id: `proc-${m}-${membro.id}`, _por: Equipa.userId(), membroId: membro.id, userId: membro.user_id || null, nome: membro.nome, mes: m,
-      base: N(f.ordenadoBase), diasTrabalhados: this.diasSugeridos(m, membro), faltas: 0, he1: 0, he2: 0, heDescanso: 0,
-      subFerias: mm === Number(q.mesSubFerias) ? N(f.ordenadoBase) : 0, subNatal: mm === Number(q.mesSubNatal) ? N(f.ordenadoBase) : 0,
+      base, diasTrabalhados: this.diasSugeridos(m, membro), faltas: 0, he1: 0, he2: 0, heDescanso: 0,
+      subFerias: mm === Number(q.mesSubFerias) ? base : 0, subNatal: mm === Number(q.mesSubNatal) ? base : 0,
       outros: 0, adiantamento: 0, notas: '', estado: 'Rascunho', ...this.horasDoPonto(m, membro),
     };
   },
@@ -96,6 +98,9 @@ const Salarios = {
     const m = this.mesAtual();
     let n = 0;
     this.fichas().forEach((f) => {
+      // rascunhos feitos antes de sair o novo salário mínimo
+      const velho = dados.processamentos.find((p) => p.mes === m && p.membroId === f.membroId && p.estado === 'Rascunho'), nova = this.baseDe(f, m);
+      if (velho && N(velho.base) === N(f.ordenadoBase) && nova !== N(velho.base)) { ['subFerias', 'subNatal'].forEach((k) => { if (N(velho[k]) === N(velho.base)) velho[k] = nova; }); velho.base = nova; n++; }
       const membro = membroPorId(f.membroId);
       if (!membro || dados.processamentos.some((p) => p.mes === m && p.membroId === f.membroId)) return;
       dados.processamentos.push(this.novo(m, membro)); n++;
@@ -292,8 +297,9 @@ const Salarios = {
       const membro = membroPorId(f.membroId);
       return `<div class="item"><div class="info"><div class="titulo">${esc(f.nome)} ${membro ? '' : '<span class="badge mau">saiu da empresa</span>'}</div>
         <div class="sub">${esc(f.categoria || 'Sem categoria')} · ${esc(f.tipoContrato || '')}${f.dataAdmissao ? ' · desde ' + dataPT(f.dataAdmissao) : ''}</div>
-        <div class="sub">${euro(f.ordenadoBase)} × 14 · IRS ${num(f.taxaIrs, 1)} % · Alimentação ${euro(f.subsidioAlimentacao)}/dia · ${N(f.horasSemana) || 40} h/semana</div>
-        ${N(f.ordenadoBase) < q.salarioMinimo ? `<div class="sub negativo">⚠️ Abaixo do salário mínimo (${euro(q.salarioMinimo)})</div>` : ''}</div>
+        <div class="sub">${euro(this.baseDe(f))} × 14 · IRS ${num(f.taxaIrs, 1)} % · Alimentação ${euro(f.subsidioAlimentacao)}/dia · ${N(f.horasSemana) || 40} h/semana</div>
+        ${N(f.subsidioAlimentacao) > q.limiteRefeicao ? `<div class="sub">ℹ️ Subsídio de refeição acima de ${euro(q.limiteRefeicao)}/dia: em dinheiro, o que passar paga descontos.</div>` : ''}
+        ${this.baseDe(f) < q.salarioMinimo ? `<div class="sub negativo">⚠️ Abaixo do salário mínimo (${euro(q.salarioMinimo)})</div>` : ''}</div>
         <div class="direita">${btnEditar('salarios', f.id)}${btnApagar('salarios', f.id)}</div></div>`;
     }).join('') : vazioMsg('Ainda sem fichas.');
     const faltam = Equipa.membros.filter((m2) => !this.fichaDe(m2.id));
@@ -330,7 +336,7 @@ const Recibos = {
     const uid = Equipa.user?.id;
     const ficha = Salarios.fichas().find((f) => f.userId === uid);
     $('#minhaFicha').innerHTML = ficha ? `<div class="caixa"><p><b>${esc(ficha.categoria || 'Colaborador')}</b> · ${esc(ficha.tipoContrato || '')}</p>
-      <p class="ajuda">Ordenado base ${euro(ficha.ordenadoBase)} × 14 (subsídios de férias e de Natal) · horas extra pagas à parte.</p></div>` : '';
+      <p class="ajuda">Ordenado base ${euro(Salarios.baseDe(ficha))} × 14 (subsídios de férias e de Natal) · horas extra pagas à parte.</p></div>` : '';
     const meus = dados.processamentos.filter((p) => p.userId === uid && ['Fechado', 'Pago'].includes(p.estado)).sort((a, b) => b.mes.localeCompare(a.mes));
     $('#listaRecibos').innerHTML = meus.length ? meus.map((p) => {
       const v = Salarios.valores(p);
@@ -555,7 +561,7 @@ const Relatorios = {
       <h2>Abonos</h2>${l('Ordenado base', euro(v.base))}${v.he ? l(`Horas extra (1.ª: ${N(p.he1)} h · seguintes: ${N(p.he2)} h · descanso: ${N(p.heDescanso)} h · ${euro(v.valorHora)}/h)`, euro(v.he)) : ''}
       ${v.subF ? l('Subsídio de férias', euro(v.subF)) : ''}${v.subN ? l('Subsídio de Natal', euro(v.subN)) : ''}${v.outros ? l('Outros abonos/descontos', euro(v.outros)) : ''}
       ${v.descFaltas ? l(`Faltas (${N(p.faltas)} dia${N(p.faltas) === 1 ? '' : 's'})`, '−' + euro(v.descFaltas)) : ''}${l('Remuneração bruta', euro(v.bruto), 'forte')}
-      <h2>Descontos</h2>${l(`Segurança Social (${num(Salarios.param().ssTrabalhador, 2)} %)`, '−' + euro(v.ssTrab))}${l(`IRS (${num(v.taxaIrs, 1)} %)`, '−' + euro(v.irs))}
+      <h2>Descontos</h2>${l(`Segurança Social (${num(Salarios.param(p.mes).ssTrabalhador, 2)} %)`, '−' + euro(v.ssTrab))}${l(`IRS (${num(v.taxaIrs, 1)} %)`, '−' + euro(v.irs))}
       ${v.adiant ? l('Adiantamento', '−' + euro(v.adiant)) : ''}
       ${v.sa ? `<h2>Não sujeito a descontos</h2>${l(`Subsídio de alimentação (${N(p.diasTrabalhados)} dias × ${euro(v.saDia)})`, euro(v.sa))}` : ''}
       <h2>Total</h2>${l('💶 Valor líquido a receber', euro(v.liquido), 'forte')}
@@ -901,7 +907,9 @@ ligarFormulario('#formFicha', 'salarios', (f, editId) => {
   if (!editId && Salarios.fichaDe(m.id)) { aviso('Essa pessoa já tem ficha.'); return null; }
   const q = Salarios.param();
   if (N(f.ordenadoBase) < q.salarioMinimo && !confirm(`O ordenado (${euro(N(f.ordenadoBase))}) está abaixo do salário mínimo (${euro(q.salarioMinimo)}). Guardar mesmo assim?`)) return null;
+  const ant = editId && dados.salarios.find((x) => x.id === editId), igual = ant && r2(f.ordenadoBase) === Salarios.baseDe(ant);
   return {
+    baseEm: igual ? ant.baseEm || '' : hojeISO(),
     id: editId || `sal-${m.id}`, membroId: m.id, userId: m.user_id || null, nome: m.nome, categoria: f.categoria.trim(),
     ordenadoBase: r2(f.ordenadoBase), taxaIrs: N(f.taxaIrs), subsidioAlimentacao: r2(f.subsidioAlimentacao), horasSemana: N(f.horasSemana) || 40,
     tipoContrato: f.tipoContrato, dataAdmissao: f.dataAdmissao, nif: f.nif.trim(), niss: f.niss.trim(), iban: f.iban.trim().toUpperCase(), notas: f.notas.trim(),
@@ -1023,7 +1031,7 @@ $('#formParamSal').addEventListener('change', (e) => {
   if (!name) return;
   let r = dados.salarios.find((x) => x.id === SAL_PARAM_ID);
   if (!r) { r = { id: SAL_PARAM_ID, _por: Equipa.userId() }; dados.salarios.push(r); }
-  r[name] = N(value);
+  r[name] = N(value); r.mudadoEm = { ...r.mudadoEm, [name]: hojeISO() };
   guardar(); desenhar(); aviso('✅ Regras dos salários atualizadas');
 });
 

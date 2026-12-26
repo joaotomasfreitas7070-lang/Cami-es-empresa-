@@ -642,6 +642,10 @@ textarea:focus { outline: 2px solid var(--marca); outline-offset: 1px; border-co
 .form-contacto label, #formImportar label, .modal-ass label { display: block; margin: 10px 0; font-size: .85rem; font-weight: 600; color: var(--suave); }
 #filtroContactos { flex-wrap: wrap; }
 .modal-ass { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .6); overflow: auto; }
+.regra p { margin: 6px 0; line-height: 1.5; }
+.regra a { color: inherit; font-size: .85rem; text-decoration: underline; }
+#regrasNovas { max-height: 58vh; overflow: auto; }
+#regrasNovas .regra { padding: 12px 0; border-top: 1px solid var(--borda); }
 .modal-ass .caixa { width: min(100%, 520px); background: var(--cartao); }
 .modal-ass canvas { width: 100%; aspect-ratio: 600 / 240; background: #fff; border: 2px dashed #999; border-radius: 12px; touch-action: none; display: block; }
 

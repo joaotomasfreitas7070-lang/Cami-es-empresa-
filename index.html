@@ -997,6 +997,7 @@
           <button type="button" class="linha-menu" data-pag="empresa"><span class="ic">🏢</span><span class="tx"><b>Dados da empresa</b><small>NIF, contactos e condições dos orçamentos</small></span><i>›</i></button>
         </div></div>
         <div class="grupo-menu"><h3>Contas</h3><div class="caixa-menu">
+          <button type="button" class="linha-menu" data-pag="regras"><span class="ic">🏛️</span><span class="tx"><b>Regras do Estado</b><small>Salário mínimo, Segurança Social e IVA</small></span><i>›</i></button>
           <button type="button" class="linha-menu" data-pag="precos"><span class="ic">🎯</span><span class="tx"><b>Preços por km</b><small>Preço por km, consumo e gasóleo</small></span><i>›</i></button>
           <button type="button" class="linha-menu" data-pag="fixos"><span class="ic">🧾</span><span class="tx"><b>Custos fixos</b><small>Seguros, contabilista e outros</small></span><i>›</i></button>
           <button type="button" class="linha-menu" data-pag="custokm"><span class="ic">🛣️</span><span class="tx"><b>Custo real por km</b><small>Quanto custa cada km</small></span><i>›</i></button>
@@ -1186,6 +1187,11 @@
       </form>
       </div>
 
+      <div class="pag" id="pag-regras" data-perm="financeiro">
+      <h2>🏛️ Regras do Estado</h2>
+      <div id="listaRegras" class="lista"></div>
+      </div>
+
       <div class="pag" id="pag-precos" data-perm="financeiro">
       <h2>🎯 Preços por km</h2>
       <form id="formParametros" class="formulario">
@@ -1220,6 +1226,10 @@
 
   <button type="button" id="novaVersao" class="nova-versao" hidden>🔄 Há uma versão nova. Toque para atualizar</button>
   <div id="aviso" class="aviso" hidden></div>
+  <div id="caixaRegras" class="modal-ass" role="dialog" aria-modal="true" aria-labelledby="regrasTit" hidden><div class="caixa">
+    <h2 id="regrasTit">🏛️ Mudanças nas regras do Estado</h2><div id="regrasNovas"></div>
+    <button type="button" id="regrasFechar" class="principal">Percebi</button>
+    <p class="ajuda">Fica guardado em Mais → Regras do Estado.</p></div></div>
   <div id="caixaAssinatura" class="modal-ass" hidden><div class="caixa">
     <h2>✍️ Assinatura de quem recebe</h2><p id="assResumo"></p>
     <label>Nome<input type="text" id="assNome" autocomplete="off"></label>
@@ -1239,6 +1249,7 @@
   <script src="app.js"></script>
   <script src="equipa.js"></script>
   <script src="ponto.js"></script>
+  <script src="regras.js"></script>
   <script src="rh.js"></script>
   <script src="pdf.js"></script>
   <script src="comercial.js"></script>

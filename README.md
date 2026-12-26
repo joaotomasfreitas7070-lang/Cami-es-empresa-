@@ -148,3 +148,5 @@ Correr `supabase/equipa-5.sql` no Supabase (uma vez) e voltar a publicar a funç
 
 ## 🏠 Casas das Obras (site à parte)
 Fotos semanais das casas das obras, com regras e avisos aos encarregados: ver [`obras/README.md`](obras/README.md).
+- **Regras do Estado** (`regras.js`): salário mínimo, Segurança Social, FCT, limite do subsídio de refeição e IVA, com data e fonte. A app usa os valores de cada mês,
+  passa quem está no salário mínimo antigo para o novo e avisa ao abrir. Uma verificação semanal atualiza o ficheiro; as instruções estão no topo dele.

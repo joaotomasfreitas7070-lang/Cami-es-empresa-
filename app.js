@@ -773,6 +773,7 @@ function desenhar() {
   desenharListas();
   desenharFixos();
   desenharParametros();
+  if (typeof Regras !== 'undefined') Regras.desenhar();
   atualizarPreview();
   if (typeof Equipa !== 'undefined') Equipa.desenhar();
   if (typeof RH !== 'undefined') RH.desenhar();
@@ -873,6 +874,7 @@ function editar(tipo, id) {
       : 'Ainda sem fatura. Escolha o PDF ou tire uma foto.';
   }
   if (tipo === 'carrinhas') form.elements.cargaUtilKg.value = cargaUtilDe(reg) || '';
+  if (tipo === 'salarios') form.elements.ordenadoBase.value = Salarios.baseDe(reg);
   form.dataset.editId = id;
   form.querySelector('.tituloForm').textContent = '✏️ A editar';
   form.querySelector('.cancelar').hidden = false;
@@ -1604,7 +1606,7 @@ $('#nuvemSair').addEventListener('click', () => Nuvem.sair());
 /* ================= Atualização automática ================= */
 // Tem de ser igual ao número de CACHE em sw.js. O telemóvel guarda a página aberta durante dias:
 // ao voltar ao site, compara com a internet e abre a versão nova.
-const VERSAO = 37;
+const VERSAO = 38;
 let porGuardar = false; // há texto escrito num formulário
 document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest('form')) porGuardar = true; }, true);
 document.addEventListener('submit', () => { porGuardar = false; }, true);
