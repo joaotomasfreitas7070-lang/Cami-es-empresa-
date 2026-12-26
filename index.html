@@ -262,7 +262,7 @@
             <label><span id="rotKmExtra">Km a cobrar</span><input type="number" name="kmExtra" min="0" step="1" inputmode="numeric"></label>
             <label>Preço por km extra (€)<input type="number" name="precoKmExtra" min="0" step="0.01" inputmode="decimal"></label>
           </div>
-          <p class="ajuda">Deixe os preços em branco para usar a tabela (⚙️ Mais → Preços e ordenado).</p>
+          <p class="ajuda">Deixe os preços em branco para usar a tabela (⚙️ Mais → Preços por km).</p>
         </div>
         <label id="campoPrecoKm">Preço por km carregado (€)<input type="number" name="precoKm" min="0" step="0.001" inputmode="decimal" placeholder="ex: 0,70"></label>
         <label id="campoReceita" hidden>Valor acordado da viagem (€)<input type="number" name="receita" min="0" step="0.01" inputmode="decimal" placeholder="ex: 350"></label>
@@ -997,7 +997,7 @@
           <button type="button" class="linha-menu" data-pag="empresa"><span class="ic">🏢</span><span class="tx"><b>Dados da empresa</b><small>NIF, contactos e condições dos orçamentos</small></span><i>›</i></button>
         </div></div>
         <div class="grupo-menu"><h3>Contas</h3><div class="caixa-menu">
-          <button type="button" class="linha-menu" data-pag="precos"><span class="ic">🎯</span><span class="tx"><b>Preços e ordenado</b><small>Preço por km, consumo e gasóleo</small></span><i>›</i></button>
+          <button type="button" class="linha-menu" data-pag="precos"><span class="ic">🎯</span><span class="tx"><b>Preços por km</b><small>Preço por km, consumo e gasóleo</small></span><i>›</i></button>
           <button type="button" class="linha-menu" data-pag="fixos"><span class="ic">🧾</span><span class="tx"><b>Custos fixos</b><small>Seguros, contabilista e outros</small></span><i>›</i></button>
           <button type="button" class="linha-menu" data-pag="custokm"><span class="ic">🛣️</span><span class="tx"><b>Custo real por km</b><small>Quanto custa cada km</small></span><i>›</i></button>
         </div></div>
@@ -1187,7 +1187,7 @@
       </div>
 
       <div class="pag" id="pag-precos" data-perm="financeiro">
-      <h2>🎯 Preços e ordenado</h2>
+      <h2>🎯 Preços por km</h2>
       <form id="formParametros" class="formulario">
         <h3>🚐 Preço e custos por km (sem IVA)</h3>
         <div class="grid2">
@@ -1204,17 +1204,7 @@
         </div>
         <button type="button" id="btnValoresCarrinha">🚐 Usar valores das carrinhas</button>
         <p class="ajuda">O consumo e o preço só são usados enquanto não houver abastecimentos registados.</p>
-        <h3>Ordenado</h3>
-        <label>Ordenado líquido que quer (€)<input type="number" name="ordenado" step="1" inputmode="decimal"></label>
-        <div class="grid3">
-          <label>SS trabalhador (%)<input type="number" name="ss" step="0.01" inputmode="decimal"></label>
-          <label>IRS retido (%)<input type="number" name="irs" step="0.01" inputmode="decimal"></label>
-          <label>Encargos empresa (%)<input type="number" name="encargos" step="0.001" inputmode="decimal"></label>
-        </div>
-        <label>Subsídios de férias e Natal
-          <select name="subsidios"><option value="1">14 pagamentos</option><option value="0">Em duodécimos (12)</option></select>
-        </label>
-        <p class="ajuda">Custo mensal do ordenado para a empresa: <b id="custoOrdenado">—</b></p>
+        <p class="ajuda">Os ordenados não se escrevem aqui: vêm da página 💶 Salários.</p>
       </form>
       </div>
 

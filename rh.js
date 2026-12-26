@@ -58,6 +58,10 @@ const Salarios = {
     };
   },
   valores(p) { return ['Fechado', 'Pago'].includes(p.estado) && p.valores ? p.valores : this.calc(p); },
+  // Custo médio de um mês normal, com os subsídios de férias e de Natal repartidos por 12 (para o custo por km).
+  custoMedioMes() {
+    return this.fichas().reduce((s, f) => { const b = N(f.ordenadoBase); return s + this.calc({ membroId: f.membroId, base: b, diasTrabalhados: 22, subFerias: b / 12, subNatal: b / 12 }, f).custo; }, 0);
+  },
   custoPeriodo() {
     return (dados.processamentos || []).filter((p) => noPeriodo(p.mes + '-01')).reduce((s, p) => s + N(this.valores(p).custo), 0);
   },

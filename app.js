@@ -12,7 +12,6 @@ const PARAMETROS_BASE = {
   kmMes: 6600, horasMes: 120, kmHora: 20, iva: 23, validadeOrc: 30,
   condOrc: 'Preços com carrinha e motorista incluídos.\nO peso e as medidas da carga têm de ser confirmados antes da recolha.',
   empTelefone: '913 968 566', empEmail: 'transportesfreitaslda@gmail.com', empMorada: 'Amarante', empNif: '', empAlvara: '',
-  ordenado: 1000, ss: 11, irs: 15, encargos: 25.675, subsidios: '1',
 };
 // Condições de origem antes de o pagamento a 50% passar a ser escolhido em cada orçamento.
 const COND_METADES = 'Preços com carrinha e motorista incluídos.\nO peso e as medidas da carga têm de ser confirmados antes da recolha.\nPagamento de 50% na recolha e 50% na entrega.';
@@ -139,13 +138,6 @@ function mesesNoPeriodo() {
 
 /* ================= Cálculos ================= */
 const P = () => dados.parametros;
-
-function custoOrdenadoMes() {
-  const p = P();
-  const liq = 1 - N(p.ss) / 100 - N(p.irs) / 100;
-  if (liq <= 0) return 0;
-  return (N(p.ordenado) / liq) * (1 + N(p.encargos) / 100) * (String(p.subsidios) === '1' ? 14 / 12 : 1);
-}
 
 const DIVISOR = { Mensal: 1, Trimestral: 3, Semestral: 6, Anual: 12 };
 const fixosMes = () => dados.custosFixos.reduce((s, f) => s + N(f.valor) / (DIVISOR[f.periodo] || 1), 0);
@@ -360,9 +352,6 @@ function resumoPeriodo(carrinhaId /* undefined = todas */) {
   r.salarios = carrinhaId === undefined && typeof Salarios !== 'undefined' ? Salarios.custoPeriodo() : 0;
   r.gastos = r.gastosViagens + r.outrasDespesas + r.fixos + r.reserva + r.salarios;
   r.lucro = r.receita - r.gastos;
-  r.ordenado = custoOrdenadoMes() * meses;
-  r.sobra = r.lucro - r.ordenado;
-  r.ordenadoPossivel = r.lucro > 0 && r.ordenado > 0 ? (r.lucro / r.ordenado) * N(P().ordenado) : 0;
   return r;
 }
 
@@ -491,12 +480,9 @@ function desenharPainel() {
     t.outros ? linhaR('− Outros das viagens', euro(t.outros)) : '',
     t.outrasDespesas ? linhaR('− Outras despesas', euro(t.outrasDespesas)) : '',
     linhaR('− Custos fixos', euro(t.fixos)),
-    t.salarios ? linhaR('− Salários da equipa (custo empresa)', euro(t.salarios)) : '',
+    linhaR('− Salários (custo empresa)', t.salarios ? euro(t.salarios) : semSalarios() ? '<span class="negativo">por preparar</span>' : euro(0)),
     linhaR(`− Reserva de manutenção (${num(t.km)} km)`, euro(t.reserva)),
-    linhaR('LUCRO antes do ordenado', `<span class="${cls(t.lucro)}">${euro(t.lucro)}</span>`, 'forte'),
-    linhaR('− Custo do ordenado', euro(t.ordenado)),
-    linhaR('Sobra / falta depois do ordenado', `<span class="${cls(t.sobra)}">${euro(t.sobra)}</span>`, 'forte'),
-    linhaR('Ordenado líquido que a empresa aguenta', euro(t.ordenadoPossivel / Math.max(t.meses, 1)) + (t.meses > 1 ? '/mês' : '')),
+    linhaR('LUCRO', `<span class="${cls(t.lucro)}">${euro(t.lucro)}</span>`, 'forte'),
     linhaR('Faturas por cobrar', `<span class="${t.porCobrar > 0 ? 'negativo' : ''}">${euro(t.porCobrar)}</span>`),
     t.manutencaoPaga ? linhaR('Manutenção paga (saiu da reserva)', euro(t.manutencaoPaga)) : '',
     linhaR('Saldo da reserva de manutenção (total)', `<span class="${cls(reserva)}">${euro(reserva)}</span>`),
@@ -563,7 +549,7 @@ function desenharPainel() {
   const todos = new Set();
   [...dados.viagens, ...dados.abastecimentos, ...dados.despesas].forEach((x) => x.data && todos.add(x.data.slice(0, 7)));
   const guardaMes = mes;
-  let hm = '<tr><th>Mês</th><th>Viagens</th><th>Receita</th><th>Lucro*</th><th>Sobra**</th></tr>';
+  let hm = '<tr><th>Mês</th><th>Viagens</th><th>Receita</th><th>Gastos</th><th>Lucro</th></tr>';
   const porMes = {};
   [...todos].sort().reverse().forEach((m) => {
     mes = m;
@@ -571,13 +557,13 @@ function desenharPainel() {
     porMes[m] = r;
     const [a, mm] = m.split('-');
     hm += `<tr data-mes="${m}" class="${m === guardaMes ? 'atual' : ''}"><td>${MESES[Number(mm) - 1].slice(0, 3)} ${a}</td><td>${r.viagens}</td>
-      <td>${euro(r.receita)}</td><td class="${cls(r.lucro)}">${euro(r.lucro)}</td><td class="${cls(r.sobra)}">${euro(r.sobra)}</td></tr>`;
+      <td>${euro(r.receita)}</td><td>${euro(r.gastos)}</td><td class="${cls(r.lucro)}">${euro(r.lucro)}</td></tr>`;
   });
   mes = guardaMes;
   desenharGraficoMeses(porMes, guardaMes);
   desenharRanking();
   $('#tabelaMeses').innerHTML = todos.size
-    ? hm + '<caption style="caption-side:bottom;text-align:left;padding:8px;color:var(--suave);font-size:.78rem">* Lucro antes do ordenado. ** Depois do ordenado.</caption>'
+    ? hm + '<caption style="caption-side:bottom;text-align:left;padding:8px;color:var(--suave);font-size:.78rem">Lucro já com os salários preparados em cada mês.</caption>'
     : '<tr><td>Ainda não há registos.</td></tr>';
 
   // Lembrete de cópia de segurança
@@ -591,10 +577,13 @@ function desenharPainel() {
     : 'Ainda não guardou nenhuma cópia.';
 }
 
-// Quanto falta faturar este mês para pagar tudo (custos fixos, gasóleo, salários e o ordenado)
+// Há fichas de salário, mas o mês escolhido ainda não tem nenhum salário preparado.
+const semSalarios = () => typeof Salarios !== 'undefined' && !!mes && Salarios.fichas().length > 0 && !dados.processamentos.some((p) => p.mes === mes);
+
+// Quanto falta faturar este mês para pagar tudo (custos fixos, gasóleo e salários)
 function desenharMetaMes(t) {
   const caixa = $('#metaMes');
-  const precisa = t.gastos + t.ordenado;
+  const precisa = t.gastos;
   caixa.hidden = !mes || precisa <= 0;
   if (caixa.hidden) return;
   const falta = precisa - t.receita;
@@ -606,13 +595,14 @@ function desenharMetaMes(t) {
   const margemKm = N(P().precoObjetivo) - gasoleoPorKm() - N(P().reserva);
   const kmFalta = margemKm > 0.05 ? falta / margemKm : null;
   caixa.classList.toggle('cumprida', falta <= 0);
-  caixa.innerHTML = `<div class="meta-topo"><b>🎯 ${falta > 0 ? (atual ? 'Quanto falta faturar este mês' : 'Faltou faturar neste mês') : 'Custos do mês pagos'}</b>
+  caixa.innerHTML = `<div class="meta-topo"><b>🎯 ${falta > 0 ? (atual ? 'Quanto falta faturar este mês' : 'Faltou faturar neste mês') : semSalarios() ? 'Faltam os salários' : 'Custos do mês pagos'}</b>
       <span>${euro(t.receita)} de ${euro(precisa)} · ${Math.round(feito * 100)}%</span></div>
     <div class="meta-barra"><div style="width:${feito * 100}%"></div></div>
     <p>${falta > 0
-    ? `${atual ? 'Faltam' : 'Ficaram a faltar'} <b>${euro(falta)}</b> para pagar os custos fixos, o gasóleo, ${t.salarios ? 'os salários, ' : ''}a reserva e o seu ordenado${atual && diasFaltam > 0 ? ` (faltam ${diasFaltam} dia${diasFaltam > 1 ? 's' : ''} para o fim do mês)` : ''}.`
+    ? `${atual ? 'Faltam' : 'Ficaram a faltar'} <b>${euro(falta)}</b> para pagar os custos fixos, o gasóleo, ${t.salarios ? 'os salários ' : ''}e a reserva${atual && diasFaltam > 0 ? ` (faltam ${diasFaltam} dia${diasFaltam > 1 ? 's' : ''} para o fim do mês)` : ''}.`
       + (kmFalta && atual ? ` São cerca de <b>${num(kmFalta)} km carregados</b> a ${euro(P().precoObjetivo)}/km.` : '')
-    : `✅ Já pagou tudo o que o mês custa, incluindo o seu ordenado. O que entrar a mais é lucro: <b>+${euro(-falta)}</b> até agora.`}</p>`;
+    : semSalarios() ? `Os gastos estão pagos, mas faltam os salários deste mês. Prepare-os em Mais → Salários.`
+    : `✅ Já pagou tudo o que o mês custa${t.salarios ? ', com os salários' : ''}. O que entrar a mais é lucro: <b>+${euro(-falta)}</b> até agora.`}</p>`;
 }
 
 // Gráfico dos últimos 12 meses: receita e gastos lado a lado, lucro por baixo
@@ -775,7 +765,6 @@ function desenharFixos() {
 function desenharParametros() {
   const form = $('#formParametros');
   Object.entries(P()).forEach(([k, v]) => { if (form.elements[k] && document.activeElement !== form.elements[k]) form.elements[k].value = v; });
-  $('#custoOrdenado').textContent = euro(custoOrdenadoMes()) + ' por mês';
 }
 
 function desenhar() {
@@ -1615,7 +1604,7 @@ $('#nuvemSair').addEventListener('click', () => Nuvem.sair());
 /* ================= Atualização automática ================= */
 // Tem de ser igual ao número de CACHE em sw.js. O telemóvel guarda a página aberta durante dias:
 // ao voltar ao site, compara com a internet e abre a versão nova.
-const VERSAO = 36;
+const VERSAO = 37;
 let porGuardar = false; // há texto escrito num formulário
 document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest('form')) porGuardar = true; }, true);
 document.addEventListener('submit', () => { porGuardar = false; }, true);

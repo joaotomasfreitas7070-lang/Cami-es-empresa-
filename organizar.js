@@ -81,14 +81,14 @@ const Organizar = {
     $('#contaAvisos').textContent = l.length || '';
     b.hidden = l.length < 4; b.textContent = this.todosAvisos ? 'Ver menos' : `Ver mais ${l.length - 3}`;
     if (!pode('financeiro')) return;
-    const guardado = mes, atual = hojeISO().slice(0, 7); let t;
-    try { mes = atual; t = resumoPeriodo(); } finally { mes = guardado; }
-    const precisa = t.gastos + t.ordenado, feito = precisa > 0 ? Math.min(1, t.receita / precisa) : 0, falta = precisa - t.receita;
+    const guardado = mes, atual = hojeISO().slice(0, 7); let t, sem;
+    try { mes = atual; t = resumoPeriodo(); sem = semSalarios(); } finally { mes = guardado; }
+    const precisa = t.gastos, feito = precisa > 0 ? Math.min(1, t.receita / precisa) : 0, falta = precisa - t.receita;
     $('#resumoMes').innerHTML = `<span class="rm-topo"><span>Lucro de ${MESES[Number(atual.slice(5)) - 1]}</span><span>Ver contas ›</span></span>
       <strong class="${cls(t.lucro)}">${euro(t.lucro)}</strong>
       <span class="rm-linha"><span>Receita <b>${euro(t.receita)}</b></span><span>Gastos <b>${euro(t.gastos)}</b></span></span>
       <span class="rm-barra"><i style="width:${feito * 100}%"></i></span>
-      <small>${falta > 0 ? `Faltam ${euro(falta)} para pagar tudo, com o ordenado` : `Tudo pago, com o ordenado. A mais: ${euro(-falta)}`}</small>`;
+      <small>${sem ? 'Ainda sem os salários deste mês' : falta > 0 ? `Faltam ${euro(falta)} para pagar ${t.salarios ? 'tudo, com os salários' : 'os gastos do mês'}` : `Tudo pago${t.salarios ? ', com os salários' : ''}. A mais: ${euro(-falta)}`}</small>`;
   },
 };
 

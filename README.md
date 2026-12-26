@@ -4,14 +4,14 @@ Site simples para gerir a empresa de transportes. Substitui as folhas Excel de c
 
 ## Separadores
 - **📊 Painel** – resultado do mês igual ao Excel: receita − gasóleo − portagens − comida − custos fixos − reserva de manutenção
-  = lucro antes do ordenado; depois o custo do ordenado, sobra/falta, ordenado que a empresa aguenta, faturas por cobrar,
+  − salários (página Salários) = lucro; faturas por cobrar,
   resumo por semana (segunda a domingo) e por carrinha.
 - **🚚 Viagens** – uma linha por viagem (cliente, origem → destino, km carregado/vazio, receita, portagens, comida, outros,
   nº fatura, estado). Mostra logo o preço por km, o preço mínimo, o lucro e a avaliação (OK / Abaixo do objetivo / PREJUÍZO).
   Toque em "Por cobrar" para marcar como pago. ✏️ para editar.
 - **⛽ Abastecer** – km do conta-quilómetros, litros e valor → média L/100km real. O gasóleo das viagens é estimado com esta média.
 - **💸 Despesas** – manutenção, pneus e avarias (saem da reserva) e outros gastos.
-- **⚙️ Mais** – cópias de segurança, exportar para Excel, carrinhas, custos fixos e parâmetros (preço objetivo, reserva, ordenado…).
+- **⚙️ Mais** – cópias de segurança, exportar para Excel, carrinhas, custos fixos e parâmetros (preço objetivo, reserva…).
 
 ## 📱 Organização no telemóvel (atualização 12)
 Código em `organizar.js` (só mexe na apresentação, não nos dados).
@@ -30,7 +30,7 @@ Não é preciso correr nada no Supabase para o site funcionar.
 - **Preços**: *Mais → Parâmetros*. O botão **Usar valores das carrinhas** aplica 0,70 €/km, 8 L/100 km, reserva 0,08 €/km e gasóleo a 1,91 €/L.
   Na primeira sincronização de quem gere as finanças, estes valores entram sozinhos (`passarParaCarrinhas()`), uma só vez.
 - **Capa**: `img/capa.png` (entrada, carregamento e PIN).
-- **Custo real por km** (Mais): (custos fixos + ordenados) ÷ km com carga por mês, mais gasóleo e reserva.
+- **Custo real por km** (Mais): (custos fixos + média mensal dos salários, com subsídios) ÷ km com carga por mês, mais gasóleo e reserva.
 - **Registos antigos**: o peso em toneladas (`peso`) é lido por `pesoDe()` e passa a kg (`pesoKg`) ao editar; viagens e orçamentos à hora continuam a abrir.
 
 ## 📝 Orçamentos, contactos, entregas e assinatura (atualização 9)

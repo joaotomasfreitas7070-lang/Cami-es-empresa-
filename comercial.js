@@ -45,12 +45,10 @@ const Comercial = {
 
   /* ----- Custo real por km ----- */
   custo(km = N(P().kmMes)) {
-    const p = P(), meses = [...new Set(dados.processamentos.map((x) => x.mes))].sort(), ult = meses.at(-1);
-    const equipa = ult && typeof Salarios !== 'undefined' ? dados.processamentos.filter((x) => x.mes === ult).reduce((s, x) => s + N(Salarios.valores(x).custo), 0) : 0;
-    const fixos = fixosMes(), ordenado = custoOrdenadoMes();
+    const p = P(), fixos = fixosMes(), equipa = typeof Salarios !== 'undefined' ? Salarios.custoMedioMes() : 0;
     const gasoleo = gasoleoPorKm(), reserva = N(p.reserva);
-    const mes = fixos + ordenado + equipa;
-    return { fixos, ordenado, equipa, mes, gasoleo, reserva, variavel: gasoleo + reserva, km: km > 0 ? mes / km + gasoleo + reserva : null };
+    const mes = fixos + equipa;
+    return { fixos, equipa, mes, gasoleo, reserva, variavel: gasoleo + reserva, km: km > 0 ? mes / km + gasoleo + reserva : null };
   },
   desenharCusto() {
     const c = this.custo(), p = P(), preco = N(p.precoObjetivo), margem = preco - c.variavel;
@@ -60,8 +58,8 @@ const Comercial = {
     $('#custoKm').innerHTML = (falta.length ? `<p class="aviso-peso">⚠️ Falta o seguro da carrinha nos custos fixos. Sem isso, o custo por km está baixo demais.</p>
       <div class="botoes espaco">${falta.map((f) => `<button type="button" class="mini" data-novo-fixo="${f[1]}">➕ ${f[1]}</button>`).join('')}</div>` : '')
       + `<div class="resultado espaco">${[
-        linhaR('Custos fixos por mês', euro(c.fixos)), linhaR('O seu ordenado (custo por mês)', euro(c.ordenado)),
-        linhaR('Salários da equipa (último mês preparado)', euro(c.equipa)),
+        linhaR('Custos fixos por mês', euro(c.fixos)),
+        linhaR('Salários (média por mês, com subsídios)', euro(c.equipa)),
         linhaR('Gasóleo por km', euro(c.gasoleo)), linhaR('Reserva de manutenção por km', euro(c.reserva)),
         linhaR(`CUSTO REAL POR KM (${num(p.kmMes)} km/mês)`, c.km == null ? '—' : euro(c.km), 'forte'),
         linhaR(`Sobra a ${euro(preco)}/km`, c.km == null ? '—' : `<span class="${cls(preco - c.km)}">${euro(preco - c.km)}</span>`),
