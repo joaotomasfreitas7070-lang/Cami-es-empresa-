@@ -133,9 +133,16 @@ document.querySelectorAll('.lig').forEach(a=>a.addEventListener('click',e=>{if(s
 $('dl').hidden=self!==top||!!window.claude;
 $('dc').onclick=()=>copiar('913968566',$('ds'),'Número copiado.');$('dx').onclick=()=>$('d').close();
 $('d').addEventListener('click',e=>{if(e.target===$('d'))$('d').close()});
+// A recolha não pode ser antes de hoje (data do aparelho do cliente)
+const hoje=()=>{const d=new Date();return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const dataMin=()=>{$('data').min=hoje()};dataMin();
+for(const e of['focus','pointerdown'])$('data').addEventListener(e,dataMin);
+const dataPassada=()=>!!$('data').value&&$('data').value<hoje(),AVISO='A data da recolha não pode ser anterior a hoje.';
+$('data').addEventListener('change',()=>{const x=dataPassada();$('data').setAttribute('aria-invalid',x);if(x)$('est').textContent=AVISO;else if($('est').textContent===AVISO)$('est').textContent=''});
 const pedido=()=>{const v=i=>$(i).value.trim();let falta;
   for(const i of['de','para','carga','contacto']){const x=!v(i);$(i).setAttribute('aria-invalid',x);if(x&&!falta)falta=i}
   if(falta){$('est').textContent='Falta preencher: '+{de:'local de recolha',para:'local de entrega',carga:'mercadoria',contacto:'o seu telefone ou email'}[falta]+'.';$(falta).focus();return}
+  $('data').setAttribute('aria-invalid',dataPassada());if(dataPassada()){$('est').textContent=AVISO;$('data').focus();return}
   $('est').textContent='';
   return['Bom dia, queria um orçamento para um transporte.','','Recolha: '+v('de'),'Entrega: '+v('para'),'Mercadoria: '+v('carga'),v('tam')&&'Tamanho: '+v('tam'),v('med')&&'Medidas: '+v('med'),v('peso')&&'Peso: '+v('peso')+' kg',v('data')&&'Data da recolha: '+v('data').split('-').reverse().join('/'),v('freq')!=='Só uma vez'&&'Frequência: '+v('freq').toLowerCase(),v('nome')&&'Nome: '+v('nome'),'Contacto: '+v('contacto')].filter((x,i)=>x||i===1).join('\n')};
 const abrir=(u,t)=>{const a=document.createElement('a');a.href=u;if(t){a.target='_blank';a.rel='noopener'}document.body.append(a);a.click();a.remove()};
