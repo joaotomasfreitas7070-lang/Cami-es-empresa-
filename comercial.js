@@ -53,7 +53,7 @@ const Comercial = {
   desenharCusto() {
     const c = this.custo(), p = P(), preco = N(p.precoObjetivo), margem = preco - c.variavel;
     const minimo = margem > 0 ? Math.ceil(c.mes / margem) : null;
-    const falta = [[/seguro.*(carrinha|cami|viatura)/i, 'Seguro da carrinha']]
+    const falta = [[/seguro/i, 'Seguro da carrinha']]
       .filter(([re]) => !dados.custosFixos.some((f) => re.test(f.nome) && N(f.valor) > 0));
     $('#custoKm').innerHTML = (falta.length ? `<p class="aviso-peso">⚠️ Falta o seguro da carrinha nos custos fixos. Sem isso, o custo por km está baixo demais.</p>
       <div class="botoes espaco">${falta.map((f) => `<button type="button" class="mini" data-novo-fixo="${f[1]}">➕ ${f[1]}</button>`).join('')}</div>` : '')
