@@ -131,6 +131,7 @@ const Comercial = {
     const cl = this.cli(cid), km = o.linhas.find((l) => l.auto && l.tipo === 'transporte'), vl = o.linhas.find((l) => l.auto && l.tipo === 'acordado'), pt = o.linhas.find((l) => l.auto && l.descricao === 'Portagens');
     f.elements.email.value = cl.email || ''; f.elements.telefone.value = cl.telefone || ''; f.elements.iva.value = N(o.ivaTaxa);
     f.querySelector(`[name=modo][value=${vl ? 'valor' : 'km'}]`).checked = true;
+    f.querySelector(`[name=metades][value=${o.metades === false ? 'nao' : 'sim'}]`).checked = true;
     if (km) { f.elements.km.value = km.qtd; f.elements.precoKm.value = km.preco; }
     if (vl) f.elements.valor.value = vl.preco;
     if (pt) f.elements.portagens.value = pt.preco;
@@ -151,7 +152,7 @@ const Comercial = {
     const c = this.ficha(f.cliente), ant = this.orcEdit && this.cli(this.orcEdit.cid)?.orcamentos?.find((x) => x.id === this.orcEdit.id);
     const o = { id: ant?.id || novoId(), numero: ant?.numero || this.numeroOrc(f.data), estado: ant?.estado || 'Rascunho', enviadoEm: ant?.enviadoEm || null,
       data: f.data, validade: N(f.validade) || 30, obra: [f.origem.trim(), f.destino.trim()].filter(Boolean).join(' - '), origem: f.origem.trim(), destino: f.destino.trim(), dataServico: f.dataServico, mercadoria: f.mercadoria.trim(), pesoKg: N(f.pesoKg),
-      notas: f.notas.trim(), linhas, ivaTaxa: N(f.iva), ...this.totais(linhas, N(f.iva)) };
+      metades: f.metades === 'sim', notas: f.notas.trim(), linhas, ivaTaxa: N(f.iva), ...this.totais(linhas, N(f.iva)) };
     if (f.email.trim()) c.email = f.email.trim();
     if (f.telefone.trim()) c.telefone = f.telefone.trim();
     if (ant) { const de = this.cli(this.orcEdit.cid); de.orcamentos = de.orcamentos.filter((x) => x.id !== o.id); }
@@ -174,8 +175,17 @@ const Comercial = {
   historico(c, texto, data = hojeISO()) { c.historico = [{ id: novoId(), data, texto, quem: Equipa.eu?.nome || '' }, ...(c.historico || [])].slice(0, 60); },
   textoOrc(c, o) {
     return `Bom dia,\n\nSegue o nosso orçamento ${o.numero}${o.obra ? ` (${o.obra})` : ''}:\n\n${o.linhas.map((l) => `- ${l.descricao}: ${num(l.qtd, l.qtd % 1 ? 2 : 0)} ${l.unidade} × ${euro(l.preco)}`).join('\n')}\n\n`
-      + `Total: ${euro(o.base)} + IVA (${euro(o.total)} com IVA)\nVálido até ${dataPT(somaDias(o.data, o.validade))}.\n\nFico ao dispor para qualquer esclarecimento.\n\nCom os melhores cumprimentos,\n${this.assinatura()}`;
+      + `Total: ${euro(o.base)} + IVA (${euro(o.total)} com IVA)\nVálido até ${dataPT(somaDias(o.data, o.validade))}.${this.fraseMetades(o) ? '\n' + this.fraseMetades(o) : ''}\n\nFico ao dispor para qualquer esclarecimento.\n\nCom os melhores cumprimentos,\n${this.assinatura()}`;
   },
+  // Pagamento a 50%: false = o cliente não vê nada; sem valor = orçamento antigo, fica com a frase que tinha.
+  fraseMetades(o) {
+    if (o.metades === false) return '';
+    if (o.metades !== true) return 'Pagamento de 50% na recolha e 50% na entrega.';
+    const a = Math.round(o.total * 50) / 100, b = Math.round((o.total - a) * 100) / 100;
+    return `Pagamento de 50% na recolha (${euro(a)}) e 50% na entrega, antes da descarga (${euro(b)}). Valores com IVA.`;
+  },
+  // As condições gerais, sem linhas de 50% escritas à mão, mais a escolha deste orçamento.
+  condicoes(o) { return [...String(P().condOrc || '').split('\n').filter((l) => !/50\s*%.*50\s*%/.test(l)), this.fraseMetades(o)].filter((l) => l.trim()).join('\n'); },
   assinatura() { const p = P(); return [Equipa.eu?.nome, 'Transportes Freitas', p.empTelefone && 'Tel.: ' + p.empTelefone, p.empEmail].filter(Boolean).join('\n'); },
   enviarOrc(cid, id, via) {
     const c = this.cli(cid), o = c.orcamentos.find((x) => x.id === id), t = this.textoOrc(c, o), tel = telefoneWhatsApp(c.telefone);

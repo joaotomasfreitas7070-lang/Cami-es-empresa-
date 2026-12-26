@@ -10,10 +10,12 @@ const PARAMETROS_BASE = {
   kmIncluidos: 30, precoKmExtra: 1.5, objetivoHora: 60,
   // Custo por km (300 km carregados × 22 dias) e orçamentos
   kmMes: 6600, horasMes: 120, kmHora: 20, iva: 23, validadeOrc: 30,
-  condOrc: 'Preços com carrinha e motorista incluídos.\nO peso e as medidas da carga têm de ser confirmados antes da recolha.\nPagamento de 50% na recolha e 50% na entrega.',
+  condOrc: 'Preços com carrinha e motorista incluídos.\nO peso e as medidas da carga têm de ser confirmados antes da recolha.',
   empTelefone: '913 968 566', empEmail: 'transportesfreitaslda@gmail.com', empMorada: 'Amarante', empNif: '', empAlvara: '',
   ordenado: 1000, ss: 11, irs: 15, encargos: 25.675, subsidios: '1',
 };
+// Condições de origem antes de o pagamento a 50% passar a ser escolhido em cada orçamento.
+const COND_METADES = 'Preços com carrinha e motorista incluídos.\nO peso e as medidas da carga têm de ser confirmados antes da recolha.\nPagamento de 50% na recolha e 50% na entrega.';
 // Condições que o site trazia para o camião: são trocadas sozinhas se nunca foram mudadas à mão.
 const COND_CAMIAO = 'Preços com camião, grua e motorista/operador incluídos.\nO tempo conta desde a saída da base até ao fim da descarga.\nAté 30 km de Amarante não são cobrados quilómetros.\nServiço pontual com mínimo de 2 horas.\nO cliente garante um acesso seguro para o camião e espaço para abrir a grua.\nPagamento a 30 dias, por fatura.';
 const FIXOS_BASE = [
@@ -53,7 +55,7 @@ function normalizar(d, semPadroes = false) {
     salarios: d.salarios || [], processamentos: d.processamentos || [], clientes: d.clientes || [], escalas: d.escalas || [], guias: d.guias || [], mensagens: d.mensagens || [], ponto: d.ponto || [],
     comercial: d.comercial || [], verificacoes: d.verificacoes || [],
     custosFixos: d.custosFixos || (semPadroes ? [] : FIXOS_BASE.map(([nome, valor]) => ({ id: novoId(), nome, valor, periodo: 'Mensal' }))),
-    parametros: { ...PARAMETROS_BASE, ...(d.parametros || {}), ...(d.parametros?.condOrc === COND_CAMIAO ? { condOrc: PARAMETROS_BASE.condOrc } : {}) },
+    parametros: { ...PARAMETROS_BASE, ...(d.parametros || {}), ...([COND_CAMIAO, COND_METADES].includes(d.parametros?.condOrc) ? { condOrc: PARAMETROS_BASE.condOrc } : {}) },
     ultimaCopia: d.ultimaCopia || null,
     alterado: d.alterado || null,
   };
@@ -1613,7 +1615,7 @@ $('#nuvemSair').addEventListener('click', () => Nuvem.sair());
 /* ================= Atualização automática ================= */
 // Tem de ser igual ao número de CACHE em sw.js. O telemóvel guarda a página aberta durante dias:
 // ao voltar ao site, compara com a internet e abre a versão nova.
-const VERSAO = 35;
+const VERSAO = 36;
 let porGuardar = false; // há texto escrito num formulário
 document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest('form')) porGuardar = true; }, true);
 document.addEventListener('submit', () => { porGuardar = false; }, true);

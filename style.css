@@ -184,6 +184,8 @@ button.link { border: 0; background: none; color: var(--marca); padding: 4px; }
 .seletor { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 14px; padding: 4px;
   background: var(--cartao-2); border: 1px solid var(--borda); border-radius: 12px; }
 .formulario .seletor label { margin: 0; }
+.rotulo-seletor { margin-top: 14px; font-size: .85rem; font-weight: 600; color: var(--suave); }
+.rotulo-seletor + .seletor { margin-top: 6px; }
 .formulario .seletor label { position: relative; }
 .seletor input { position: absolute; inset: 0; width: 1px; height: 1px; margin: 0; padding: 0; opacity: 0; pointer-events: none; }
 .seletor span { display: block; text-align: center; padding: 10px 6px; border-radius: 9px; color: var(--suave); font-weight: 700; cursor: pointer; }

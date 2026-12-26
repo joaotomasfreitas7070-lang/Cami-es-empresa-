@@ -373,6 +373,11 @@
           <div class="grid2" id="orcPorKm"><label>Km com carga<input type="number" name="km" min="0" step="1" inputmode="numeric"></label><label>Preço por km (€)<input type="number" name="precoKm" min="0" step="0.001" inputmode="decimal"></label></div>
           <label id="orcPorValor" hidden>Valor do transporte, sem IVA (€)<input type="number" name="valor" min="0" step="0.01" inputmode="decimal"></label>
           <label>Portagens a cobrar à parte (€)<input type="number" name="portagens" min="0" step="0.01" inputmode="decimal" placeholder="em branco se já estão no preço"></label>
+          <div class="rotulo-seletor" id="rotMetades">Pagamento: 50% na recolha e 50% na entrega?</div>
+          <div class="seletor" role="radiogroup" aria-labelledby="rotMetades">
+            <label><input type="radio" name="metades" value="sim" checked><span>Sim</span></label>
+            <label><input type="radio" name="metades" value="nao"><span>Não</span></label>
+          </div>
           <div id="linhasOrc"></div>
           <div class="botoes espaco"><button type="button" id="maisLinha">➕ Juntar outro valor</button></div>
           <details class="opcional"><summary>⚙️ Notas, validade e IVA</summary>
@@ -1177,6 +1182,7 @@
         <div class="grid2"><label>NIF<input type="text" name="empNif" inputmode="numeric"></label><label>Telefone<input type="tel" name="empTelefone"></label></div>
         <div class="grid2"><label>Email<input type="email" name="empEmail"></label><label>Morada<input type="text" name="empMorada"></label></div>
         <label>Condições dos orçamentos<textarea name="condOrc" rows="7"></textarea></label>
+        <p class="ajuda">O pagamento de 50% na recolha e 50% na entrega escolhe-se em cada orçamento.</p>
       </form>
       </div>
 

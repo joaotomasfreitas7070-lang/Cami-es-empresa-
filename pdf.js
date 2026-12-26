@@ -79,7 +79,7 @@ const OrcPdf = {
     txt(`IVA (${num(o.ivaTaxa)}%)`, 330, y, 10.5); txt(euro(o.iva), D - 8, y, 10.5, { al: 'd' }); y += 10;
     ret(322, y, D - 322, 27, VERM); txt('TOTAL', 330, y + 18, 12.5, br); txt(euro(o.total), D - 8, y + 18, 12.5, { ...br, al: 'd' }); y += 54;
     if (o.notas) bloco('Notas', o.notas);
-    if (p.condOrc) bloco('Condições', p.condOrc);
+    const cond = Comercial.condicoes(o); if (cond) bloco('Condições', cond);
     cabe(70); y += 38;
     ret(E, y, 215, 0.8, PRETO); ret(D - 215, y, 215, 0.8, PRETO);
     txt('Transportes Freitas', E, y + 13, 9, { cor: CINZA }); txt('Aceite pelo cliente (assinatura e data)', D - 215, y + 13, 9, { cor: CINZA });
