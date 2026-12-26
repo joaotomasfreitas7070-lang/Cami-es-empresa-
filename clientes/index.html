@@ -26,7 +26,7 @@ h1{font-size:clamp(33px,5vw,56px)}h2{font-size:clamp(28px,3.6vw,42px)}h3{font-si
 <style>
 header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--rule)}header .w{display:flex;align-items:center;gap:28px;min-height:72px}header img{display:block;width:clamp(170px,20vw,220px);height:auto}
 nav{display:flex;gap:26px;margin-left:auto}nav a{text-decoration:none;font-weight:600;padding:10px 0}nav a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:3px;text-underline-offset:6px}
-header .b{min-height:46px;padding:8px 16px}@media(max-width:860px){nav{display:none}header .b{margin-left:auto}}@media(max-width:400px){header .b span{display:none}}
+header .b{min-height:46px;padding:8px 16px;white-space:nowrap;flex:none}@media(max-width:860px){nav{display:none}header .b{margin-left:auto}}@media(max-width:480px){header .b span{display:none}}
 </style>
 <style>.av{background:var(--ink);color:#fff;text-align:center;padding:10px 20px;font-size:16px}.av a{font-weight:600;text-underline-offset:3px}</style>
 <aside class="av" aria-label="Aviso"><b>A arrancar em breve.</b> Já pode <a href="#orcamento">pedir orçamento</a>.</aside>
@@ -87,7 +87,7 @@ select{display:block;width:100%;margin-top:6px;min-height:50px;padding:11px 13px
 .ct{display:grid;gap:2px;margin:0}.ct a{font-weight:700;font-size:20px;padding:8px 0;overflow-wrap:anywhere}.ct a.m{font-size:17px}
 form{background:#fff;padding:clamp(20px,3vw,34px);border-top:5px solid var(--red);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}label{font-weight:600;font-size:16px;display:block}.g{grid-column:1/-1}
 input,textarea{display:block;width:100%;margin-top:6px;min-height:50px;padding:11px 13px;border:1px solid #858a91;border-radius:4px;background:#fff;color:var(--ink);font:400 17px/1.4 Archivo,Arial,sans-serif}textarea{min-height:92px;resize:vertical}[aria-invalid=true]{border:2px solid var(--red)}
-#est{font-weight:600;min-height:1.5em}.n{font-size:15px;color:var(--mut)}label small{font-weight:400;font-size:15px;color:var(--mut)}
+#est{font-weight:600;min-height:1.5em}.er{display:block;color:var(--red);font-weight:600;font-size:16px;margin-top:6px}.er:empty{display:none}input[type=date]{max-width:100%;min-width:0}input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}@supports(-webkit-touch-callout:none){input[type=date]{-webkit-appearance:none;appearance:none}}.n{font-size:15px;color:var(--mut)}label small{font-weight:400;font-size:15px;color:var(--mut)}
 @media(max-width:860px){#orcamento .w{grid-template-columns:minmax(0,1fr)}}@media(max-width:520px){form{grid-template-columns:minmax(0,1fr)}form .b{width:100%}}
 </style>
 <section id="orcamento"><div class="w"><div><h2>Peça um orçamento</h2><p>Preencha o pedido e envie-o por WhatsApp ou email. Se tiver pressa, ligue.</p>
@@ -95,7 +95,7 @@ input,textarea{display:block;width:100%;margin-top:6px;min-height:50px;padding:1
 <form id="f" novalidate>
 <label>Recolha em<input id="de" autocomplete="off" placeholder="Localidade"></label><label>Entrega em<input id="para" autocomplete="off" placeholder="Localidade"></label>
 <label class="g">O que é a mercadoria<textarea id="carga" placeholder="Por exemplo: 1 palete de caixas de calçado"></textarea></label>
-<label>Tamanho da carga<select id="tam"><option value="">Escolher</option><option>Caixas ou volumes soltos</option><option>1 palete</option><option>2 paletes</option><option>Não sei ao certo</option></select></label><label>Peso aproximado <small>(kg)</small><input id="peso" inputmode="decimal"></label><label>Medidas <small>(opcional)</small><input id="med" autocomplete="off" placeholder="Comprimento × largura × altura"></label><label>Data da recolha<input id="data" type="date"></label>
+<label>Tamanho da carga<select id="tam"><option value="">Escolher</option><option>Caixas ou volumes soltos</option><option>1 palete</option><option>2 paletes</option><option>Não sei ao certo</option></select></label><label>Peso aproximado <small>(kg)</small><input id="peso" inputmode="decimal"></label><label>Medidas <small>(opcional)</small><input id="med" autocomplete="off" placeholder="Comprimento × largura × altura"></label><label>Data da recolha<input id="data" type="date" aria-describedby="edata"><span class="er" id="edata" role="alert"></span></label>
 <label>É para repetir?<select id="freq"><option>Só uma vez</option><option>Todas as semanas</option><option>Todos os dias</option><option>De vez em quando</option></select></label><label>O seu nome ou empresa<input id="nome" autocomplete="organization"></label><label class="g">O seu telefone ou email<input id="contacto"></label>
 <div class="g bs"><button class="b r" type="submit">Enviar por WhatsApp</button><button class="b" type="button" id="mail">Enviar por email</button><button class="b" type="button" id="cop">Copiar pedido</button></div>
 <p class="g" id="est" role="status"></p><p class="g n">Abre-se o WhatsApp ou o email com o texto já escrito. Esta página não guarda os seus dados.</p></form></div></section>
@@ -138,7 +138,13 @@ const hoje=()=>{const d=new Date();return[d.getFullYear(),String(d.getMonth()+1)
 const dataMin=()=>{$('data').min=hoje()};dataMin();
 for(const e of['focus','pointerdown'])$('data').addEventListener(e,dataMin);
 const dataPassada=()=>!!$('data').value&&$('data').value<hoje(),AVISO='A data da recolha não pode ser anterior a hoje.';
-$('data').addEventListener('change',()=>{const x=dataPassada();$('data').setAttribute('aria-invalid',x);if(x)$('est').textContent=AVISO;else if($('est').textContent===AVISO)$('est').textContent=''});
+// O calendário do iPhone deixa tocar em dias passados: nesse caso a data é retirada e explica-se porquê.
+// Com teclado espera-se pela saída do campo, para não apagar a data a meio da escrita.
+const toque=matchMedia('(pointer:coarse)').matches;
+const verData=fim=>{const x=dataPassada();$('data').setAttribute('aria-invalid',x);
+  if(x){$('edata').textContent=AVISO+' Escolha outra.';if(fim||toque)$('data').value=''}
+  else if($('data').value){$('edata').textContent='';if($('est').textContent===AVISO)$('est').textContent=''}};
+$('data').addEventListener('change',()=>verData(false));$('data').addEventListener('blur',()=>verData(true));
 const pedido=()=>{const v=i=>$(i).value.trim();let falta;
   for(const i of['de','para','carga','contacto']){const x=!v(i);$(i).setAttribute('aria-invalid',x);if(x&&!falta)falta=i}
   if(falta){$('est').textContent='Falta preencher: '+{de:'local de recolha',para:'local de entrega',carga:'mercadoria',contacto:'o seu telefone ou email'}[falta]+'.';$(falta).focus();return}
