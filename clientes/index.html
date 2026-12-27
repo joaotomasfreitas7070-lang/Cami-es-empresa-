@@ -24,11 +24,12 @@ h1{font-size:clamp(33px,5vw,56px)}h2{font-size:clamp(28px,3.6vw,42px)}h3{font-si
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="tel" viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.400 11.400 0 0 0 3.600.55 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.500a1 1 0 0 1 1 1c0 1.250.2 2.450.57 3.570a1 1 0 0 1-.25 1z"/></symbol></svg>
 
 <style>
-header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--rule)}header .w{display:flex;align-items:center;gap:28px;min-height:72px}header img{display:block;width:clamp(170px,20vw,220px);height:auto}
+#volta{position:sticky;top:0;z-index:6;display:flex;align-items:center;min-height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 20px 0;background:var(--ink);color:#fff;font-weight:700;text-decoration:none;border-bottom:1px solid #54585e}#volta[hidden]{display:none}#volta:not([hidden])~header{top:calc(49px + env(safe-area-inset-top))}header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--rule)}header .w{display:flex;align-items:center;gap:28px;min-height:72px}header img{display:block;width:clamp(170px,20vw,220px);height:auto}
 nav{display:flex;gap:26px;margin-left:auto}nav a{text-decoration:none;font-weight:600;padding:10px 0}nav a:hover{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:3px;text-underline-offset:6px}
 header .b{min-height:46px;padding:8px 16px;white-space:nowrap;flex:none}@media(max-width:860px){nav{display:none}header .b{margin-left:auto}}@media(max-width:480px){header .b span{display:none}}
 </style>
 <style>.av{background:var(--ink);color:#fff;text-align:center;padding:10px 20px;font-size:16px}.av a{font-weight:600;text-underline-offset:3px}</style>
+<a id="volta" href="../" hidden>‹ Voltar à app</a>
 <aside class="av" aria-label="Aviso"><b>A arrancar em breve.</b> Já pode <a href="#orcamento">pedir orçamento</a>.</aside>
 <header><div class="w"><a href="#inicio" aria-label="Transportes Freitas, início"><img src="logo.png" alt="Transportes Freitas" width="700" height="146"></a>
 <nav aria-label="Secções"><a href="#servicos">Serviços</a><a href="#percurso">Percurso</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a><a href="#orcamento">Orçamento</a></nav>
@@ -124,6 +125,8 @@ dialog{border:0;border-top:6px solid var(--red);border-radius:4px;padding:28px;w
 
 <script>{
 const $=i=>document.getElementById(i),MAIL='transportesfreitaslda@gmail.com';
+// Aberto a partir da app de gestão: mostra o botão para voltar
+const naApp=new URLSearchParams(location.search).get('app')==='1';$('volta').hidden=!naApp;
 const copiar=async(t,el,ok)=>{try{await navigator.clipboard.writeText(t);el.textContent=ok}catch{
   const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';(el.closest('dialog')||document.body).append(a);a.select();let r=false;try{r=document.execCommand('copy')}catch{}a.remove();el.textContent=r?ok:'Não foi possível copiar neste aparelho.'}};
 // Num telemóvel, o link tel: abre a chamada. Onde isso não é possível
@@ -154,7 +157,7 @@ const pedido=()=>{const v=i=>$(i).value.trim();let falta;
 const abrir=(u,t)=>{const a=document.createElement('a');a.href=u;if(t){a.target='_blank';a.rel='noopener'}document.body.append(a);a.click();a.remove()};
 $('f').addEventListener('submit',e=>{e.preventDefault();const t=pedido();if(t){abrir('https://wa.me/351913968566?text='+encodeURIComponent(t),1);$('est').textContent='Confirme o envio no WhatsApp. Se não abriu, use Copiar pedido.'}});
 $('mail').onclick=()=>{const t=pedido();if(t){abrir('mailto:'+MAIL+'?subject='+encodeURIComponent('Pedido de orçamento')+'&body='+encodeURIComponent(t));$('est').textContent='Confirme o envio no seu email. Se não abriu, use Copiar pedido.'}};
-$('cop').onclick=()=>{const t=pedido();if(t)copiar(t,$('est'),'Pedido copiado. Cole-o numa mensagem para 913 968 566.')};
+$('cop').onclick=()=>{const t=pedido();if(t){copiar(t,$('est'),naApp?'Pedido copiado. Toque em Voltar à app para o colar.':'Pedido copiado. Cole-o numa mensagem para 913 968 566.');if(naApp){$('volta').href='../#colar';$('volta').textContent='‹ Voltar à app e colar o pedido'}}};
 // Percurso no mapa
 const C={"Porto":[60,221],"Braga":[69,193],"Amarante":[88,212],"Felgueiras":[81,205],"Bragança":[157,174],"Aveiro":[58,256],"Viseu":[97,255],"Coimbra":[69,286],"Leiria":[49,318],"Lisboa":[32,387],"Setúbal":[45,401],"Évora":[97,397],"Faro":[95,501],"Vigo":[54,144],"Corunha":[70,64],"Salamanca":[215,233],"Valladolid":[264,186],"Bilbau":[358,71],"Saragoça":[466,186],"Madrid":[318,271],"Barcelona":[626,204],"Valência":[492,337],"Alicante":[487,412],"Sevilha":[198,476],"Málaga":[280,520]};
 const GR=['Porto','Lisboa','Faro','Madrid','Barcelona','Sevilha','Bilbau','Valência'],MD=['Coimbra','Vigo','Saragoça','Salamanca','Málaga'],ES=Object.keys(C).indexOf('Vigo');

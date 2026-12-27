@@ -114,3 +114,48 @@ const alturaTopo = new ResizeObserver(() => document.documentElement.style.setPr
 alturaTopo.observe($('.topo'));
 Organizar.montarForms(); Organizar.pagina(''); desenhar();
 document.addEventListener('click', (e) => { if (e.isTrusted && e.target.closest('.subnav [data-sub]')) window.scrollTo(0, 0); });
+
+/* Orçamento a meio: fica guardado neste aparelho para não se perder ao ir ao WhatsApp, ao email ou ao site dos clientes
+   (no iPhone a app pode recomeçar quando se volta). Apaga-se ao guardar, ao cancelar ou ao fim de 12 horas. */
+const RascunhoOrc = {
+  pronto: false,
+  CH: () => 'frota-rascunho-orc-' + (Nuvem.user?.id || ''),
+  ler() { try { const r = JSON.parse(localStorage.getItem(this.CH())); return r && Date.now() - r.em < 12 * 36e5 ? r : null; } catch (e) { return null; } },
+  apagar() { try { localStorage.removeItem(this.CH()); } catch (e) { /* */ } },
+  guardar() {
+    const f = $('#formOrc'); if (!this.pronto || !Nuvem.user) return;
+    if (!f.classList.contains('aberto')) { this.apagar(); return; }
+    const visivel = $('#viagens').classList.contains('ativa') && f.offsetParent !== null;
+    try { localStorage.setItem(this.CH(), JSON.stringify({ em: Date.now(), visivel, campos: Object.fromEntries(new FormData(f)), linhas: Comercial.linhasDoForm(), edit: Comercial.orcEdit, titulo: $('#tituloOrc').textContent, texto: $('#txtPedido').value, colar: $('#colarPedido').open })); } catch (e) { /* sem espaço: segue sem rascunho */ }
+  },
+  mostrar() { $('#abas [data-grupo="clientes"]').click(); $('#formOrc').scrollIntoView({ block: 'start' }); },
+  repor() {
+    const f = $('#formOrc'), r = this.ler(), colar = location.hash === '#colar';
+    if (colar) history.replaceState(null, '', location.pathname + location.search);
+    if (f.hidden) return;
+    if (r && !f.classList.contains('aberto')) {
+      const e = r.edit && Comercial.cli(r.edit.cid)?.orcamentos?.some((o) => o.id === r.edit.id) ? r.edit : null;
+      if (r.edit && !e) this.apagar(); // o orçamento que estava a ser mudado já não existe
+      else {
+        Comercial.orcEdit = e;
+        Object.entries(r.campos).forEach(([k, v]) => { const c = f.elements[k]; if (c instanceof RadioNodeList) [...c].forEach((x) => { x.checked = x.value === v; }); else if (c) c.value = v; });
+        $('#linhasOrc').innerHTML = (r.linhas || []).map((l) => Comercial.linhaHtml(l)).join('');
+        $('#tituloOrc').textContent = r.titulo; $('#cancelarOrc').hidden = !e; $('#txtPedido').value = r.texto || '';
+        Comercial.previewOrc();
+        if (r.visivel || colar) this.mostrar(); else Organizar.abrir(f, true);
+        $('#colarPedido').open = !!r.colar;
+      }
+    }
+    if (colar) { this.mostrar(); $('#colarPedido').open = true; aviso('Toque em Colar para usar o pedido que copiou.'); }
+  },
+  // espera pela entrada na conta, pelo PIN e pelos dados
+  vigiar() {
+    if (this.pronto || !Nuvem.user || !Equipa.eu || ['bloqueado', 'trancado', 'a-arrancar'].some((c) => document.body.classList.contains(c))) return;
+    this.repor(); this.pronto = true; clearInterval(this.relogio);
+  },
+};
+RascunhoOrc.relogio = setInterval(() => RascunhoOrc.vigiar(), 400);
+$('#formOrc').addEventListener('input', () => RascunhoOrc.guardar());
+$('#formOrc').addEventListener('reset', () => { if (RascunhoOrc.pronto) RascunhoOrc.apagar(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') RascunhoOrc.guardar(); });
+window.addEventListener('pagehide', () => RascunhoOrc.guardar());

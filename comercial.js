@@ -118,7 +118,8 @@ const Comercial = {
     $('#txtPedido').value = ''; $('#colarPedido').open = false;
     this.previewOrc();
     aviso(p.freq ? `✅ Pedido preenchido. Atenção: é para repetir (${p.freq}). Falta o preço.` : '✅ Pedido preenchido. Falta o preço.');
-    (f.cliente.value ? f.km : f.cliente).focus();
+    $('#formOrc').scrollIntoView({ behavior: 'smooth', block: 'start' }); // limpar fecha o formulário: volta a abri-lo
+    (f.cliente.value ? f.km : f.cliente).focus({ preventScroll: true });
     return true;
   },
   // Linhas feitas a partir dos campos simples (km ou valor, e portagens)
