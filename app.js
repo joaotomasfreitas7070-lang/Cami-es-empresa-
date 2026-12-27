@@ -1216,6 +1216,36 @@ $('#ficheiroImportar').addEventListener('change', async (e) => {
   } catch (err) { aviso('❌ Ficheiro inválido'); }
 });
 
+// Cópias automáticas de sexta-feira (feitas na base de dados; só o patrão as vê)
+const Copias = {
+  dono: null,
+  async ler() {
+    const pode1 = !!Nuvem.user && typeof Equipa !== 'undefined' && !!Equipa.empresa && Equipa.pode('permissoes_gerir');
+    $('#caixaCopias').hidden = !pode1; if (!pode1) return;
+    $('#listaCopias').innerHTML = '<p class="ajuda">⏳ A ler…</p>';
+    const { data, error } = await Nuvem.cliente.from('copias').select('id,criada,registos').eq('empresa_id', Equipa.empresa.id).order('criada', { ascending: false }).limit(26);
+    $('#listaCopias').innerHTML = error ? '<p class="ajuda">⚠️ Precisa de internet para ver as cópias.</p>' : !data.length ? '<p class="ajuda">Ainda não há cópias.</p>'
+      : data.map((c) => `<div class="item"><div class="info"><div class="titulo">${new Date(c.criada).toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })}</div><div class="sub">${num(c.registos)} registos</div></div><button type="button" class="mini" data-copia="${N(c.id)}">⬇️ Descarregar</button></div>`).join('');
+  },
+  // Passa a cópia da base de dados para o formato do botão "Carregar cópia"
+  montar(d) {
+    const out = { parametros: { ...(d.empresa?.parametros || {}) }, ultimaCopia: d.criada };
+    (d.registos || []).forEach((r) => (out[r.tipo] ||= []).push({ ...r.dados, id: r.id, _por: r.criado_por }));
+    (out.comercial || []).forEach((r) => {
+      if (r.id === 'com-param') Object.assign(out.parametros, r.params);
+      else { const c = (out.clientes || []).find((x) => x.id === r.clienteId); if (c) Object.entries(r).forEach(([k, v]) => { if (!['id', '_por', 'clienteId'].includes(k)) c[k] = v; }); }
+    });
+    return normalizar(out, true);
+  },
+  async descarregar(id) {
+    aviso('⬇️ A preparar a cópia…');
+    const { data, error } = await Nuvem.cliente.from('copias').select('criada,dados').eq('id', id).maybeSingle();
+    if (error || !data) { aviso('❌ Não foi possível descarregar a cópia.'); return; }
+    descarregar(`frota-copia-${String(data.criada).slice(0, 10)}.json`, JSON.stringify(this.montar({ ...data.dados, criada: data.criada }), null, 2), 'application/json');
+  },
+};
+$('#listaCopias').addEventListener('click', (e) => { const b = e.target.closest('[data-copia]'); if (b) Copias.descarregar(b.dataset.copia); });
+
 function csv(linhas) {
   const dec = (v) => (typeof v === 'number' ? String(Math.round(v * 100) / 100).replace('.', ',') : v);
   return '﻿' + linhas.map((l) => l.map((c) => `"${String(dec(c) ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
@@ -1606,7 +1636,7 @@ $('#nuvemSair').addEventListener('click', () => Nuvem.sair());
 /* ================= Atualização automática ================= */
 // Tem de ser igual ao número de CACHE em sw.js. O telemóvel guarda a página aberta durante dias:
 // ao voltar ao site, compara com a internet e abre a versão nova.
-const VERSAO = 45;
+const VERSAO = 46;
 let porGuardar = false; // há texto escrito num formulário
 document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest('form')) porGuardar = true; }, true);
 document.addEventListener('submit', () => { porGuardar = false; }, true);

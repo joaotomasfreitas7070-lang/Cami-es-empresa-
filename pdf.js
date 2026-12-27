@@ -76,7 +76,7 @@ const OrcPdf = {
     });
     cabe(84); y += 20;
     txt('Total sem IVA', 330, y, 10.5); txt(euro(o.base), D - 8, y, 10.5, { al: 'd' }); y += 17;
-    txt(`IVA (${num(o.ivaTaxa)}%)`, 330, y, 10.5); txt(euro(o.iva), D - 8, y, 10.5, { al: 'd' }); y += 10;
+    txt(o.ue ? 'IVA – autoliquidação' : `IVA (${num(o.ivaTaxa)}%)`, 330, y, 10.5); txt(euro(o.iva), D - 8, y, 10.5, { al: 'd' }); y += 10;
     ret(322, y, D - 322, 27, VERM); txt('TOTAL', 330, y + 18, 12.5, br); txt(euro(o.total), D - 8, y + 18, 12.5, { ...br, al: 'd' }); y += 54;
     if (o.notas) bloco('Notas', o.notas);
     const cond = Comercial.condicoes(o); if (cond) bloco('Condições', cond);

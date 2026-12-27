@@ -148,7 +148,8 @@ const Comercial = {
     const f = $('#formOrc').elements, ls = this.linhasTodas(), taxa = N(f.iva.value), t = this.totais(ls, taxa);
     const leva = Math.max(0, ...dados.carrinhas.map(cargaUtilDe)), pesada = leva > 0 && N(f.pesoKg.value) > leva;
     $('#avisoOrc').hidden = !pesada; $('#avisoOrc').textContent = pesada ? `⛔ ${num(f.pesoKg.value)} kg é mais do que a carrinha leva (${num(leva)} kg).` : '';
-    $('#totalOrc').innerHTML = t.base ? `Sem IVA: <b>${euro(t.base)}</b> · IVA ${num(taxa)}%: ${euro(t.iva)} · Total: <b>${euro(t.total)}</b>` : '';
+    $('#totalOrc').innerHTML = t.base ? `Sem IVA: <b>${euro(t.base)}</b> · ${f.ue.checked ? 'IVA – autoliquidação' : `IVA ${num(taxa)}%: ${euro(t.iva)}`} · Total: <b>${euro(t.total)}</b>` : '';
+    $('#ajudaUe').hidden = !f.ue.checked;
     this.previewLucro(t.base);
   },
   // A mesma conta do formulário das viagens (calcViagem), com o preço deste orçamento sem IVA.
@@ -161,6 +162,8 @@ const Comercial = {
     if (!km) { el.innerHTML = 'Escreva os km com carga para ver o lucro.'; return; }
     const v = { tipoPreco: 'km', carrinhaId: carrinhaUnica(), kmCarregado: km, kmVazio: N(f.kmVazio) };
     const c = calcViagem({ ...v, receita: base, portagens: port }), preco = calcViagem({ ...v, receita: base - cobradas }).precoKm;
+    // Sem nada escrito nos km em vazio, o lucro só é verdade se houver carga de volta
+    const falta = f.kmVazio === '' && km >= 50, volta = falta && calcViagem({ ...v, kmVazio: km, receita: base, portagens: port }).lucro;
     const aval = c.lucro < 0 ? c.aval : preco >= N(P().precoObjetivo) - 1e-9 ? { txt: 'OK', cls: 'ok' } : { txt: 'Abaixo do objetivo', cls: 'medio' };
     el.innerHTML = [
       `Preço por km carregado: <b>${euro(preco)}</b> (objetivo ${euro(P().precoObjetivo)})`,
@@ -168,7 +171,8 @@ const Comercial = {
       `Preço mínimo para não perder dinheiro: <b>${euro(Math.max(0, (c.gastos - cobradas) / km))}/km</b>`,
       `Lucro da viagem: <b class="${cls(c.lucro)}">${euro(c.lucro)}</b>${c.margem != null ? ` (${pct(c.margem)})` : ''} <span class="badge ${aval.cls}">${aval.txt}</span>`,
       '<small>Antes dos ordenados e dos custos fixos do mês.</small>',
-    ].join('<br>');
+    ].join('<br>') + (falta ? `<div class="aviso-peso">⚠️ Tem carga para voltar? Se voltar vazio, o lucro passa para <b>${euro(volta)}</b>, sem contar as portagens da volta.
+      <div class="botoes espaco"><button type="button" class="mini" data-volta="${km}">Volto vazio</button><button type="button" class="mini" data-volta="0">Tenho carga de volta</button></div></div>` : '');
   },
   abrirOrc(cid, id) {
     const o = this.cli(cid)?.orcamentos?.find((x) => x.id === id), f = $('#formOrc');
@@ -181,7 +185,7 @@ const Comercial = {
     f.elements.email.value = cl.email || ''; f.elements.telefone.value = cl.telefone || ''; f.elements.iva.value = N(o.ivaTaxa);
     f.querySelector(`[name=modo][value=${vl ? 'valor' : 'km'}]`).checked = true;
     f.querySelector(`[name=metades][value=${o.metades === false ? 'nao' : 'sim'}]`).checked = true;
-    f.elements.kmCusto.value = o.interno?.km || ''; f.elements.kmVazio.value = o.interno?.kmVazio || ''; f.elements.portagensCusto.value = o.interno?.portagens ?? '';
+    f.elements.kmCusto.value = o.interno?.km || ''; f.elements.kmVazio.value = o.interno?.kmVazio ?? ''; f.elements.ue.checked = !!o.ue; f.elements.portagensCusto.value = o.interno?.portagens ?? '';
     if (km) { f.elements.km.value = km.qtd; f.elements.precoKm.value = km.preco; }
     if (vl) f.elements.valor.value = vl.preco;
     if (pt) f.elements.portagens.value = pt.preco;
@@ -210,8 +214,8 @@ const Comercial = {
     const c = this.ficha(f.cliente), ant = this.orcEdit && this.cli(this.orcEdit.cid)?.orcamentos?.find((x) => x.id === this.orcEdit.id);
     const o = { id: ant?.id || novoId(), numero: ant?.numero || this.numeroOrc(f.data), estado: ant?.estado || 'Rascunho', enviadoEm: ant?.enviadoEm || null,
       data: f.data, validade: N(f.validade) || 30, obra: [f.origem.trim(), f.destino.trim()].filter(Boolean).join(' - '), origem: f.origem.trim(), destino: f.destino.trim(), dataServico: f.dataServico, mercadoria: f.mercadoria.trim(), pesoKg: N(f.pesoKg),
-      interno: { km: N(f.kmCusto), kmVazio: N(f.kmVazio), portagens: f.portagensCusto === '' ? null : N(f.portagensCusto) }, // nunca sai no PDF nem nas mensagens
-      metades: f.metades === 'sim', notas: f.notas.trim(), linhas, ivaTaxa: N(f.iva), ...this.totais(linhas, N(f.iva)) };
+      interno: { km: N(f.kmCusto), kmVazio: f.kmVazio === '' ? null : N(f.kmVazio), portagens: f.portagensCusto === '' ? null : N(f.portagensCusto) }, // nunca sai no PDF nem nas mensagens
+      metades: f.metades === 'sim', notas: f.notas.trim(), linhas, ue: !!f.ue, ivaTaxa: N(f.iva), ...this.totais(linhas, N(f.iva)) };
     if (f.email.trim()) c.email = f.email.trim();
     if (f.telefone.trim()) c.telefone = f.telefone.trim();
     if (ant) { const de = this.cli(this.orcEdit.cid); de.orcamentos = de.orcamentos.filter((x) => x.id !== o.id); }
@@ -234,14 +238,14 @@ const Comercial = {
   historico(c, texto, data = hojeISO()) { c.historico = [{ id: novoId(), data, texto, quem: Equipa.eu?.nome || '' }, ...(c.historico || [])].slice(0, 60); },
   textoOrc(c, o) {
     return `Bom dia,\n\nSegue o nosso orçamento ${o.numero}${o.obra ? ` (${o.obra})` : ''}:\n\n${o.linhas.map((l) => `- ${l.descricao}: ${num(l.qtd, l.qtd % 1 ? 2 : 0)} ${l.unidade} × ${euro(l.preco)}`).join('\n')}\n\n`
-      + `Total: ${euro(o.base)} + IVA (${euro(o.total)} com IVA)\nVálido até ${dataPT(somaDias(o.data, o.validade))}.${this.fraseMetades(o) ? '\n' + this.fraseMetades(o) : ''}\n\nFico ao dispor para qualquer esclarecimento.\n\nCom os melhores cumprimentos,\n${this.assinatura()}`;
+      + (o.ue ? `Total: ${euro(o.total)} (IVA – autoliquidação)` : `Total: ${euro(o.base)} + IVA (${euro(o.total)} com IVA)`) + `\nVálido até ${dataPT(somaDias(o.data, o.validade))}.${this.fraseMetades(o) ? '\n' + this.fraseMetades(o) : ''}\n\nFico ao dispor para qualquer esclarecimento.\n\nCom os melhores cumprimentos,\n${this.assinatura()}`;
   },
   // Pagamento a 50%: false = o cliente não vê nada; sem valor = orçamento antigo, fica com a frase que tinha.
   fraseMetades(o) {
     if (o.metades === false) return '';
     if (o.metades !== true) return 'Pagamento de 50% na recolha e 50% na entrega.';
     const a = Math.round(o.total * 50) / 100, b = Math.round((o.total - a) * 100) / 100;
-    return `Pagamento de 50% na recolha (${euro(a)}) e 50% na entrega, antes da descarga (${euro(b)}). Valores com IVA.`;
+    return `Pagamento de 50% na recolha (${euro(a)}) e 50% na entrega, antes da descarga (${euro(b)}).${o.ue ? '' : ' Valores com IVA.'}`;
   },
   // As condições gerais, sem linhas de 50% escritas à mão, mais a escolha deste orçamento.
   condicoes(o) { return [...String(P().condOrc || '').split('\n').filter((l) => !/50\s*%.*50\s*%/.test(l)), this.fraseMetades(o)].filter((l) => l.trim()).join('\n'); },
@@ -287,7 +291,7 @@ const Comercial = {
       return `<div class="item"><div class="info"><div class="titulo">${esc(o.numero)} · ${esc(c.nome)}</div><div class="sub">${dataPT(o.data)}${o.obra ? ' · ' + esc(o.obra) : ''} · válido até ${dataPT(fim)}</div>
         <div class="sub"><button type="button" class="badge ${ESTADOS_ORC[o.estado]}" data-orc="estado" ${k} ${pode2 ? '' : 'disabled'}>${o.estado}</button>${o.estado === 'Enviado' && fim < hoje ? '<span class="badge mau">expirou</span>' : ''}</div>
         <div class="botoes mini-botoes"><button type="button" class="mini" data-orc="pdf" ${k}>📄 PDF</button>${pode2 ? `<button type="button" class="mini" data-orc="copiar" ${k}>📑 Repetir</button><button type="button" class="mini" data-orc="email" ${k}>✉️ Email</button>${telefoneWhatsApp(c.telefone) ? `<button type="button" class="mini" data-orc="whatsapp" ${k}>💬 WhatsApp</button>` : ''}${o.estado === 'Aceite' ? `<button type="button" class="mini" data-orc="entrega" ${k}>📦 Marcar entrega</button>` : ''}` : ''}</div></div>
-        <div class="direita"><span class="valor">${euro(o.base)}</span><small>+ IVA</small>${pode2 ? `<div><button type="button" class="icone" data-orc="editar" ${k} aria-label="Editar">✏️</button><button type="button" class="icone" data-orc="apagar" ${k} aria-label="Apagar">🗑️</button></div>` : ''}</div></div>`;
+        <div class="direita"><span class="valor">${euro(o.base)}</span><small>${o.ue ? 'sem IVA' : '+ IVA'}</small>${pode2 ? `<div><button type="button" class="icone" data-orc="editar" ${k} aria-label="Editar">✏️</button><button type="button" class="icone" data-orc="apagar" ${k} aria-label="Apagar">🗑️</button></div>` : ''}</div></div>`;
     }).join('') || vazioMsg('Ainda não fez orçamentos.');
   },
 
@@ -445,7 +449,16 @@ const Comercial = {
 };
 
 /* ================= Ligações ================= */
-$('#formOrc').addEventListener('input', () => Comercial.previewOrc());
+$('#formOrc').addEventListener('input', (e) => {
+  const f = $('#formOrc').elements;
+  if (e.target === f.ue) f.iva.value = f.ue.checked ? 0 : N(P().iva);
+  if (e.target === f.iva && N(f.iva.value) > 0) f.ue.checked = false;
+  Comercial.previewOrc();
+});
+$('#previewOrc').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-volta]'); if (!b) return;
+  $('#formOrc').elements.kmVazio.value = b.dataset.volta; Comercial.previewOrc();
+});
 $('#formOrc').addEventListener('submit', (e) => { e.preventDefault(); Comercial.guardarOrc(); });
 $('#btnColar').addEventListener('click', async () => {
   try { const t = await navigator.clipboard.readText(); $('#txtPedido').value = t; if (t.trim()) Comercial.usarPedido(t); else aviso('Ainda não copiou nenhuma mensagem.'); } catch (e) { $('#txtPedido').focus(); aviso('Toque na caixa e escolha Colar.'); }

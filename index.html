@@ -389,12 +389,14 @@
           <details class="opcional"><summary>⚙️ Notas, validade e IVA</summary>
           <label>Notas para o cliente<textarea name="notas" rows="2"></textarea></label>
           <div class="grid3"><label>Data<input type="date" name="data" required></label><label>Válido (dias)<input type="number" name="validade" min="1" step="1" inputmode="numeric"></label><label>IVA (%)<input type="number" name="iva" min="0" step="1" inputmode="numeric"></label></div>
+          <label class="linha-check"><input type="checkbox" name="ue"> Cliente é empresa de Espanha ou de outro país da UE (sem IVA português)</label>
+          <p class="ajuda" id="ajudaUe" hidden>O orçamento sai com "IVA – autoliquidação". Só para empresas com NIF de IVA válido: confirme em <a href="https://ec.europa.eu/taxation_customs/vies/" target="_blank" rel="noopener">VIES</a> e com o contabilista.</p>
           </details>
           <p class="info-receita" id="totalOrc"></p>
           <div class="so-para-si" id="orcInterno">
             <div class="rotulo-seletor">🔒 Lucro da viagem (só para si, não sai no orçamento)</div>
             <label id="orcKmCusto" hidden>Km com carga<input type="number" name="kmCusto" min="0" step="1" inputmode="numeric"></label>
-            <div class="grid2"><label>Km em vazio<input type="number" name="kmVazio" min="0" step="1" inputmode="numeric" placeholder="ida ou volta sem carga"></label><label>Portagens que paga (€)<input type="number" name="portagensCusto" min="0" step="0.01" inputmode="decimal"></label></div>
+            <div class="grid2"><label>Km em vazio<input type="number" name="kmVazio" min="0" step="1" inputmode="numeric" placeholder="0 se tiver carga de volta"></label><label>Portagens que paga (€)<input type="number" name="portagensCusto" min="0" step="0.01" inputmode="decimal"></label></div>
             <div id="previewOrc" class="preview" aria-live="polite"></div>
           </div>
           <button type="submit" class="principal">📄 Gerar orçamento</button>
@@ -1144,6 +1146,11 @@
           <button type="button" id="btnCsvViagens">📄 Viagens para Excel</button>
           <button type="button" id="btnCsvGastos">📄 Gastos para Excel</button>
         </div>
+      </div>
+      <div class="caixa espaco" id="caixaCopias" hidden>
+        <h3>🗓️ Cópias automáticas</h3>
+        <p class="ajuda">Todas as sextas-feiras à noite é guardada sozinha uma cópia de tudo o que escreveu. Ficam as últimas 26 (meio ano). As fotos e os PDF não vão na cópia.</p>
+        <div id="listaCopias"></div>
       </div>
       </div>
 

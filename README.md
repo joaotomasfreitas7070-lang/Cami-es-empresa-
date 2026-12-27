@@ -162,3 +162,7 @@ Fotos semanais das casas das obras, com regras e avisos aos encarregados: ver [`
 - As bibliotecas estão em `lib/` (supabase-js 2.118.0 e jszip 3.10.1): a app não corre código de outros sites.
 - Cada página tem uma lista do que pode carregar (Content-Security-Policy, no topo do HTML). Um serviço novo tem de ser lá acrescentado.
 - Em `clientes/index.html` os scripts estão autorizados pela sua impressão digital: **quem mudar um script tem de atualizar o `sha256-…`**, senão o formulário deixa de funcionar.
+
+## 🗓️ Cópias automáticas (atualização 11)
+- `supabase/equipa-11.sql` (aplicado a 27/12/2026): todas as sextas às 22:00 UTC a base de dados guarda uma cópia de tudo em `copias` (as últimas 26). Só o patrão as vê, em **Mais → Cópias e Excel**, e pode descarregá-las e repô-las com "Carregar cópia". As fotos e os PDF não vão na cópia.
+- **Orçamentos**: aviso quando os km em vazio ficam por preencher; opção para empresas da UE (IVA – autoliquidação).

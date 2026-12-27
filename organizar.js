@@ -40,6 +40,7 @@ const Organizar = {
   pagina(nome) {
     $$('#mais .pag').forEach((p) => p.classList.toggle('ativa', p.id === 'pag-' + nome));
     $('#menuMais').hidden = !!nome; $('#voltarMais').hidden = !nome;
+    if (nome === 'copias') Copias.ler();
   },
   // Abre tudo o que esconde um elemento (página do Mais ou formulário fechado)
   revelar(el) {
