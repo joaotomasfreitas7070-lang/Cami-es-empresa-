@@ -744,3 +744,4 @@ a.linha-menu { text-decoration: none; }
 /* botão de abrir o formulário: não fica colado ao que está por cima (Férias, Guias) */
 :not(h2):not(.subnav) + .abrir-form { margin-top: 14px; }
 @media (prefers-color-scheme: dark) { button.link { color: #ff6b66; } }
+.so-para-si { margin: 14px 0 18px; }

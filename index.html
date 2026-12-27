@@ -389,6 +389,12 @@
           <div class="grid3"><label>Data<input type="date" name="data" required></label><label>Válido (dias)<input type="number" name="validade" min="1" step="1" inputmode="numeric"></label><label>IVA (%)<input type="number" name="iva" min="0" step="1" inputmode="numeric"></label></div>
           </details>
           <p class="info-receita" id="totalOrc"></p>
+          <div class="so-para-si" id="orcInterno">
+            <div class="rotulo-seletor">🔒 Lucro da viagem (só para si, não sai no orçamento)</div>
+            <label id="orcKmCusto" hidden>Km com carga<input type="number" name="kmCusto" min="0" step="1" inputmode="numeric"></label>
+            <div class="grid2"><label>Km em vazio<input type="number" name="kmVazio" min="0" step="1" inputmode="numeric" placeholder="ida ou volta sem carga"></label><label>Portagens que paga (€)<input type="number" name="portagensCusto" min="0" step="0.01" inputmode="decimal"></label></div>
+            <div id="previewOrc" class="preview" aria-live="polite"></div>
+          </div>
           <button type="submit" class="principal">📄 Gerar orçamento</button>
           <button type="button" class="cancelar" id="cancelarOrc" hidden>Cancelar edição</button>
         </form>

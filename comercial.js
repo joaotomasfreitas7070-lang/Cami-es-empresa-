@@ -149,6 +149,26 @@ const Comercial = {
     const leva = Math.max(0, ...dados.carrinhas.map(cargaUtilDe)), pesada = leva > 0 && N(f.pesoKg.value) > leva;
     $('#avisoOrc').hidden = !pesada; $('#avisoOrc').textContent = pesada ? `⛔ ${num(f.pesoKg.value)} kg é mais do que a carrinha leva (${num(leva)} kg).` : '';
     $('#totalOrc').innerHTML = t.base ? `Sem IVA: <b>${euro(t.base)}</b> · IVA ${num(taxa)}%: ${euro(t.iva)} · Total: <b>${euro(t.total)}</b>` : '';
+    this.previewLucro(t.base);
+  },
+  // A mesma conta do formulário das viagens (calcViagem), com o preço deste orçamento sem IVA.
+  previewLucro(base) {
+    const f = Object.fromEntries(new FormData($('#formOrc'))), porKm = f.modo === 'km', cobradas = N(f.portagens);
+    $('#orcKmCusto').hidden = porKm;
+    $('#formOrc').elements.portagensCusto.placeholder = cobradas ? `${num(cobradas, 2)} (as que cobra)` : 'em branco se não há';
+    const km = N(porKm ? f.km : f.kmCusto), port = f.portagensCusto === '' ? cobradas : N(f.portagensCusto), el = $('#previewOrc');
+    if (!base) { el.innerHTML = ''; return; }
+    if (!km) { el.innerHTML = 'Escreva os km com carga para ver o lucro.'; return; }
+    const v = { tipoPreco: 'km', carrinhaId: carrinhaUnica(), kmCarregado: km, kmVazio: N(f.kmVazio) };
+    const c = calcViagem({ ...v, receita: base, portagens: port }), preco = calcViagem({ ...v, receita: base - cobradas }).precoKm;
+    const aval = c.lucro < 0 ? c.aval : preco >= N(P().precoObjetivo) - 1e-9 ? { txt: 'OK', cls: 'ok' } : { txt: 'Abaixo do objetivo', cls: 'medio' };
+    el.innerHTML = [
+      `Preço por km carregado: <b>${euro(preco)}</b> (objetivo ${euro(P().precoObjetivo)})`,
+      `Gasóleo estimado: <b>${euro(c.gasoleo)}</b> · Gastos totais: <b>${euro(c.gastos)}</b>`,
+      `Preço mínimo para não perder dinheiro: <b>${euro(Math.max(0, (c.gastos - cobradas) / km))}/km</b>`,
+      `Lucro da viagem: <b class="${cls(c.lucro)}">${euro(c.lucro)}</b>${c.margem != null ? ` (${pct(c.margem)})` : ''} <span class="badge ${aval.cls}">${aval.txt}</span>`,
+      '<small>Antes dos ordenados e dos custos fixos do mês.</small>',
+    ].join('<br>');
   },
   abrirOrc(cid, id) {
     const o = this.cli(cid)?.orcamentos?.find((x) => x.id === id), f = $('#formOrc');
@@ -161,6 +181,7 @@ const Comercial = {
     f.elements.email.value = cl.email || ''; f.elements.telefone.value = cl.telefone || ''; f.elements.iva.value = N(o.ivaTaxa);
     f.querySelector(`[name=modo][value=${vl ? 'valor' : 'km'}]`).checked = true;
     f.querySelector(`[name=metades][value=${o.metades === false ? 'nao' : 'sim'}]`).checked = true;
+    f.elements.kmCusto.value = o.interno?.km || ''; f.elements.kmVazio.value = o.interno?.kmVazio || ''; f.elements.portagensCusto.value = o.interno?.portagens ?? '';
     if (km) { f.elements.km.value = km.qtd; f.elements.precoKm.value = km.preco; }
     if (vl) f.elements.valor.value = vl.preco;
     if (pt) f.elements.portagens.value = pt.preco;
@@ -189,6 +210,7 @@ const Comercial = {
     const c = this.ficha(f.cliente), ant = this.orcEdit && this.cli(this.orcEdit.cid)?.orcamentos?.find((x) => x.id === this.orcEdit.id);
     const o = { id: ant?.id || novoId(), numero: ant?.numero || this.numeroOrc(f.data), estado: ant?.estado || 'Rascunho', enviadoEm: ant?.enviadoEm || null,
       data: f.data, validade: N(f.validade) || 30, obra: [f.origem.trim(), f.destino.trim()].filter(Boolean).join(' - '), origem: f.origem.trim(), destino: f.destino.trim(), dataServico: f.dataServico, mercadoria: f.mercadoria.trim(), pesoKg: N(f.pesoKg),
+      interno: { km: N(f.kmCusto), kmVazio: N(f.kmVazio), portagens: f.portagensCusto === '' ? null : N(f.portagensCusto) }, // nunca sai no PDF nem nas mensagens
       metades: f.metades === 'sim', notas: f.notas.trim(), linhas, ivaTaxa: N(f.iva), ...this.totais(linhas, N(f.iva)) };
     if (f.email.trim()) c.email = f.email.trim();
     if (f.telefone.trim()) c.telefone = f.telefone.trim();
