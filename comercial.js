@@ -89,6 +89,38 @@ const Comercial = {
       <label>Preço (€)<input type="number" data-l="preco" min="0" step="0.01" inputmode="decimal" value="${l.preco ?? ''}" placeholder="tabela"></label>
       <button type="button" class="tirar-linha" data-tirar-linha aria-label="Tirar linha">✕ Tirar</button></div></div>`;
   },
+  /* ----- Pedido que chega do site dos clientes (WhatsApp ou email) ----- */
+  lerPedido(texto) {
+    const nomes = { recolha: 'origem', entrega: 'destino', mercadoria: 'mercadoria', tamanho: 'tamanho', medidas: 'medidas', peso: 'peso', 'data da recolha': 'data', frequencia: 'freq', nome: 'nome', contacto: 'contacto' };
+    const out = {};
+    String(texto || '').replace(/\r/g, '').split('\n').forEach((l) => {
+      // tira "> " dos emails, asteriscos e a hora e o nome que o WhatsApp junta ao copiar
+      const m = l.replace(/^[>\s]+/, '').replace(/[*_\u200e\u200f]/g, '').match(/(?:^|:\s)(Recolha|Entrega|Mercadoria|Tamanho|Medidas|Peso|Data da recolha|Frequência|Nome|Contacto):\s*(.*)$/i);
+      const k = m && nomes[Clientes.chave(m[1])];
+      if (k && !out[k] && m[2].trim()) out[k] = m[2].trim();
+    });
+    return out;
+  },
+  usarPedido(texto) {
+    const p = this.lerPedido(texto), f = $('#formOrc').elements;
+    if (!p.origem && !p.destino && !p.mercadoria) { aviso('Não encontrei um pedido neste texto. Copie a mensagem inteira.'); return false; }
+    this.limparOrc();
+    const tel = (p.contacto || '').match(/\+?\d[\d\s().-]{7,}\d/)?.[0].trim() || '', email = (p.contacto || '').match(/[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}/i)?.[0] || '';
+    const igual = (c) => (email && Clientes.chave(c.email) === Clientes.chave(email)) || (tel && String(c.telefone || '').replace(/\D/g, '').slice(-9) === tel.replace(/\D/g, '').slice(-9));
+    f.cliente.value = (p.nome && Clientes.fichaPorNome(p.nome)?.nome) || dados.clientes.find(igual)?.nome || p.nome || '';
+    f.email.value = email; f.telefone.value = tel;
+    f.origem.value = p.origem || ''; f.destino.value = p.destino || '';
+    f.mercadoria.value = [p.mercadoria, p.tamanho && !/não sei/i.test(p.tamanho) && Clientes.chave(p.tamanho) !== Clientes.chave(p.mercadoria) ? p.tamanho : '', p.medidas].filter(Boolean).join(', ');
+    const kg = (p.peso || '').match(/\d[\d\s.,]*/)?.[0].replace(/[\s.](?=\d{3}(\D|$))/g, '').replace(/\s/g, '').replace(',', '.');
+    if (N(kg) > 0) f.pesoKg.value = N(kg);
+    const d = (p.data || '').match(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+    if (d) f.dataServico.value = `${d[3]}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`;
+    $('#txtPedido').value = ''; $('#colarPedido').open = false;
+    this.previewOrc();
+    aviso(p.freq ? `✅ Pedido preenchido. Atenção: é para repetir (${p.freq}). Falta o preço.` : '✅ Pedido preenchido. Falta o preço.');
+    (f.cliente.value ? f.km : f.cliente).focus();
+    return true;
+  },
   // Linhas feitas a partir dos campos simples (km ou valor, e portagens)
   linhasAuto() {
     const f = Object.fromEntries(new FormData($('#formOrc'))), c = Clientes.fichaPorNome(f.cliente), out = [], porKm = f.modo === 'km';
@@ -137,6 +169,14 @@ const Comercial = {
     $('#linhasOrc').innerHTML = o.linhas.filter((l) => !l.auto).map((l) => this.linhaHtml(l)).join('');
     $('#tituloOrc').textContent = `✏️ A editar ${o.numero}`; $('#cancelarOrc').hidden = false; this.previewOrc();
     f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  // Novo orçamento a partir de outro (clientes que repetem o serviço)
+  copiarOrc(cid, id) {
+    this.abrirOrc(cid, id); if (!this.orcEdit) return;
+    const o = this.cli(cid).orcamentos.find((x) => x.id === id), f = $('#formOrc').elements;
+    this.orcEdit = null; f.data.value = hojeISO(); f.dataServico.value = '';
+    $('#tituloOrc').textContent = `Novo orçamento, igual ao ${o.numero}`;
+    aviso('📑 Cópia pronta. Confirme o dia e o preço.');
   },
   limparOrc() {
     const f = $('#formOrc'); f.reset(); this.orcEdit = null; f.elements.data.value = hojeISO(); f.elements.validade.value = N(P().validadeOrc) || 30;
@@ -225,7 +265,7 @@ const Comercial = {
       const k = `data-cid="${c.id}" data-id="${o.id}"`, fim = somaDias(o.data, o.validade);
       return `<div class="item"><div class="info"><div class="titulo">${esc(o.numero)} · ${esc(c.nome)}</div><div class="sub">${dataPT(o.data)}${o.obra ? ' · ' + esc(o.obra) : ''} · válido até ${dataPT(fim)}</div>
         <div class="sub"><button type="button" class="badge ${ESTADOS_ORC[o.estado]}" data-orc="estado" ${k} ${pode2 ? '' : 'disabled'}>${o.estado}</button>${o.estado === 'Enviado' && fim < hoje ? '<span class="badge mau">expirou</span>' : ''}</div>
-        <div class="botoes mini-botoes"><button type="button" class="mini" data-orc="pdf" ${k}>📄 PDF</button>${pode2 ? `<button type="button" class="mini" data-orc="email" ${k}>✉️ Email</button>${telefoneWhatsApp(c.telefone) ? `<button type="button" class="mini" data-orc="whatsapp" ${k}>💬 WhatsApp</button>` : ''}${o.estado === 'Aceite' ? `<button type="button" class="mini" data-orc="entrega" ${k}>📦 Marcar entrega</button>` : ''}` : ''}</div></div>
+        <div class="botoes mini-botoes"><button type="button" class="mini" data-orc="pdf" ${k}>📄 PDF</button>${pode2 ? `<button type="button" class="mini" data-orc="copiar" ${k}>📑 Repetir</button><button type="button" class="mini" data-orc="email" ${k}>✉️ Email</button>${telefoneWhatsApp(c.telefone) ? `<button type="button" class="mini" data-orc="whatsapp" ${k}>💬 WhatsApp</button>` : ''}${o.estado === 'Aceite' ? `<button type="button" class="mini" data-orc="entrega" ${k}>📦 Marcar entrega</button>` : ''}` : ''}</div></div>
         <div class="direita"><span class="valor">${euro(o.base)}</span><small>+ IVA</small>${pode2 ? `<div><button type="button" class="icone" data-orc="editar" ${k} aria-label="Editar">✏️</button><button type="button" class="icone" data-orc="apagar" ${k} aria-label="Apagar">🗑️</button></div>` : ''}</div></div>`;
     }).join('') || vazioMsg('Ainda não fez orçamentos.');
   },
@@ -386,6 +426,10 @@ const Comercial = {
 /* ================= Ligações ================= */
 $('#formOrc').addEventListener('input', () => Comercial.previewOrc());
 $('#formOrc').addEventListener('submit', (e) => { e.preventDefault(); Comercial.guardarOrc(); });
+$('#btnColar').addEventListener('click', async () => {
+  try { const t = await navigator.clipboard.readText(); $('#txtPedido').value = t; if (t.trim()) Comercial.usarPedido(t); else aviso('Ainda não copiou nenhuma mensagem.'); } catch (e) { $('#txtPedido').focus(); aviso('Toque na caixa e escolha Colar.'); }
+});
+$('#btnPedido').addEventListener('click', () => Comercial.usarPedido($('#txtPedido').value));
 $('#maisLinha').addEventListener('click', () => { $('#linhasOrc').insertAdjacentHTML('beforeend', Comercial.linhaHtml({ tipo: 'outro', qtd: 1 })); Comercial.previewOrc(); });
 $('#formOrc').elements.cliente.addEventListener('change', (e) => {
   const c = Clientes.fichaPorNome(e.target.value), f = $('#formOrc').elements;
@@ -415,6 +459,7 @@ document.addEventListener('click', (e) => {
   if (d.orc) {
     if (d.orc === 'pdf') Comercial.verOrc(d.cid, d.id);
     else if (d.orc === 'editar') Comercial.abrirOrc(d.cid, d.id);
+    else if (d.orc === 'copiar') Comercial.copiarOrc(d.cid, d.id);
     else if (d.orc === 'estado') Comercial.mudarOrc(d.cid, d.id);
     else if (d.orc === 'apagar') { if (confirm('Apagar este orçamento?')) { const c = Comercial.cli(d.cid); c.orcamentos = c.orcamentos.filter((o) => o.id !== d.id); if (Comercial.orcEdit?.id === d.id) Comercial.limparOrc(); guardar(); desenhar(); aviso('Apagado'); } }
     else if (d.orc === 'entrega') { const c = Comercial.cli(d.cid), o = c.orcamentos.find((x) => x.id === d.id); Comercial.limparEnt(); abrirSub('entregas', '#formEnt'); $('#formEnt').elements.cliente.value = c.nome; const fe = $('#formEnt').elements; fe.origem.value = o.origem || ''; fe.obra.value = o.destino || o.obra || ''; fe.material.value = o.mercadoria || ''; fe.pesoKg.value = o.pesoKg || ''; if (o.dataServico) fe.data.value = o.dataServico; fe.contactoTel.value = c.telefone || ''; }

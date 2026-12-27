@@ -51,7 +51,7 @@ const Organizar = {
   abrir(f, sim) {
     f.classList.toggle('aberto', sim);
     const b = f.previousElementSibling; b.classList.toggle('fechar', sim); b.textContent = sim ? '✕ Fechar' : b.dataset.txt;
-    const d = f.querySelector('details.opcional'); if (d) d.open = sim && !!(f.dataset.editId || (f.id === 'formOrc' && Comercial.orcEdit));
+    const d = f.querySelector('details.opcional:not(#colarPedido)'); if (d) d.open = sim && !!(f.dataset.editId || (f.id === 'formOrc' && Comercial.orcEdit));
   },
   FORMS: { formViagens: ['➕ Nova viagem', 1], formEnt: ['➕ Marcar entrega', 1], formVerif: ['✅ Verificar a carrinha', 1], formOrc: ['📝 Novo orçamento', 1], formClientes: ['➕ Novo cliente', 1],
     formAbastecer: ['⛽ Registar gasóleo', 1], formDespesas: ['➕ Nova despesa', 1], formCarrinhas: ['➕ Adicionar carrinha'], formOcorrencias: ['⚠️ Reportar problema'], formGuias: ['➕ Pedir guia'],

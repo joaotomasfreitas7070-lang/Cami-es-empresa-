@@ -361,6 +361,10 @@
         <h2>📝 Orçamentos</h2>
         <form id="formOrc" class="formulario">
           <h3 class="tituloForm" id="tituloOrc">Novo orçamento</h3>
+          <details class="opcional" id="colarPedido"><summary>📋 Colar pedido do site</summary>
+            <label>Texto que o cliente enviou<textarea id="txtPedido" rows="5" placeholder="Copie a mensagem do WhatsApp ou do email e cole-a aqui"></textarea></label>
+            <div class="botoes espaco"><button type="button" id="btnColar">📋 Colar</button><button type="button" id="btnPedido">Preencher orçamento</button></div>
+          </details>
           <label>Cliente *<input type="text" name="cliente" list="sugClientes" required></label>
           <div class="grid2"><label>Email do cliente<input type="email" name="email"></label><label>Telefone<input type="tel" name="telefone"></label></div>
           <div class="grid2"><label>Recolha<input type="text" name="origem" list="sugLocais" placeholder="ex: Felgueiras"></label><label>Entrega<input type="text" name="destino" list="sugLocais" placeholder="ex: Lisboa"></label></div>
