@@ -145,12 +145,10 @@ const Comercial = {
     });
   },
   previewOrc() {
-    const f = $('#formOrc').elements, ls = this.linhasTodas(), taxa = N(f.iva.value), t = this.totais(ls, taxa), c = this.custo();
+    const f = $('#formOrc').elements, ls = this.linhasTodas(), taxa = N(f.iva.value), t = this.totais(ls, taxa);
     const leva = Math.max(0, ...dados.carrinhas.map(cargaUtilDe)), pesada = leva > 0 && N(f.pesoKg.value) > leva;
     $('#avisoOrc').hidden = !pesada; $('#avisoOrc').textContent = pesada ? `⛔ ${num(f.pesoKg.value)} kg é mais do que a carrinha leva (${num(leva)} kg).` : '';
-    const km = ls.filter((l) => l.tipo === 'transporte').reduce((s, l) => s + N(l.qtd), 0);
-    $('#totalOrc').innerHTML = t.base ? `Sem IVA: <b>${euro(t.base)}</b> · IVA ${num(taxa)}%: ${euro(t.iva)} · Total: <b>${euro(t.total)}</b>`
-      + (km && c.km != null ? `<br><small>Só para si: custo estimado ${euro(km * c.km)} (${num(km)} km com carga) · sobra <b class="${cls(t.base - km * c.km)}">${euro(t.base - km * c.km)}</b></small>` : '') : '';
+    $('#totalOrc').innerHTML = t.base ? `Sem IVA: <b>${euro(t.base)}</b> · IVA ${num(taxa)}%: ${euro(t.iva)} · Total: <b>${euro(t.total)}</b>` : '';
   },
   abrirOrc(cid, id) {
     const o = this.cli(cid)?.orcamentos?.find((x) => x.id === id), f = $('#formOrc');
