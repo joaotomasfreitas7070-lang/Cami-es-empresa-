@@ -139,7 +139,7 @@ const RascunhoOrc = {
       if (r.edit && !e) this.apagar(); // o orçamento que estava a ser mudado já não existe
       else {
         Comercial.orcEdit = e;
-        Object.entries(r.campos).forEach(([k, v]) => { const c = f.elements[k]; if (c instanceof RadioNodeList) [...c].forEach((x) => { x.checked = x.value === v; }); else if (c) c.value = v; });
+        Object.entries(r.campos).forEach(([k, v]) => { const c = f.elements[k]; if (c instanceof RadioNodeList) [...c].forEach((x) => { x.checked = x.value === v; }); else if (c?.type === 'checkbox') c.checked = true; else if (c) c.value = v; });
         $('#linhasOrc').innerHTML = (r.linhas || []).map((l) => Comercial.linhaHtml(l)).join('');
         $('#tituloOrc').textContent = r.titulo; $('#cancelarOrc').hidden = !e; $('#txtPedido').value = r.texto || '';
         Comercial.previewOrc();
