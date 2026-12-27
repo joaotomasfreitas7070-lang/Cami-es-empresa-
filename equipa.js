@@ -326,10 +326,15 @@ const Equipa = {
     desenhar(); Nuvem.ui();
   },
 
+  // A base de dados só manda os dados pessoais dos colegas a quem os pode ver
+  async lerMembros(e) {
+    const r = await this.cli().rpc('equipa_lista', { e });
+    return r.error?.code === 'PGRST202' ? this.cli().from('membros').select('*').eq('empresa_id', e) : r;
+  },
   async carregarEquipa() {
     const e = this.empresa.id;
     const [m, p, emp] = await Promise.all([
-      this.cli().from('membros').select('*').eq('empresa_id', e),
+      this.lerMembros(e),
       this.cli().from('papeis_permissoes').select('*').eq('empresa_id', e),
       this.cli().from('empresas').select('*').eq('id', e).maybeSingle(),
     ]);
@@ -513,7 +518,7 @@ const Equipa = {
     const ext = (ficheiro.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
     const caminho = `${this.pasta('ocorrencias')}/${id}-${Date.now()}.${ext}`;
     aviso('📤 A enviar a foto…');
-    const { error } = await this.cli().storage.from('faturas').upload(caminho, ficheiro, { contentType: ficheiro.type || undefined, upsert: true });
+    const { error } = await this.cli().storage.from('faturas').upload(caminho, ficheiro, { contentType: ficheiro.type || undefined, upsert: false });
     if (error) { aviso('❌ A foto não foi enviada: ' + error.message); return; }
     const o = dados.ocorrencias.find((x) => x.id === id);
     if (!o) return;
@@ -540,7 +545,7 @@ const Equipa = {
     const ext = (ficheiro.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
     const caminho = `${this.pasta('guias')}/${id}-${Date.now()}.${ext}`;
     aviso('📤 A enviar a guia…');
-    const { error } = await this.cli().storage.from('faturas').upload(caminho, ficheiro, { contentType: ficheiro.type || undefined, upsert: true });
+    const { error } = await this.cli().storage.from('faturas').upload(caminho, ficheiro, { contentType: ficheiro.type || undefined, upsert: false });
     if (error) { aviso('❌ A guia não foi enviada: ' + error.message); return; }
     const g = dados.guias.find((x) => x.id === id);
     if (!g) return;
@@ -649,7 +654,7 @@ const Equipa = {
     return true;
   },
   async criarConta(m, senha) {
-    if (senha.length < 6) { alert('A palavra-passe inicial tem de ter pelo menos 6 caracteres. A pessoa ficou adicionada; envie-lhe o convite 📤.'); return; }
+    if (senha.length < 8) { alert('A palavra-passe inicial tem de ter pelo menos 8 caracteres. A pessoa ficou adicionada; envie-lhe o convite 📤.'); return; }
     const { data } = await this.cli().auth.getSession();
     const r = await fetch(Notificacoes.url(), {
       method: 'POST',

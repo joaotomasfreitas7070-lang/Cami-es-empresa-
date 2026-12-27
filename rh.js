@@ -756,7 +756,7 @@ const Bloqueio = {
     aviso('🔢 PIN criado. Vai pedi-lo sempre que abrir a app.');
   },
   async guardarNovaSenha(s1, s2) {
-    if (s1.length < 6) { $('#bloqInfo').textContent = '❌ Mínimo 6 caracteres.'; return; }
+    if (s1.length < 8) { $('#bloqInfo').textContent = '❌ Mínimo 8 caracteres.'; return; }
     if (s1 !== s2) { $('#bloqInfo').textContent = '❌ As duas palavras-passe não são iguais.'; return; }
     const { data, error } = await Nuvem.cliente.auth.updateUser({ password: s1, data: { trocar_senha: false } });
     if (error) { $('#bloqInfo').textContent = '❌ ' + (/different|same/i.test(error.message) ? 'Tem de ser diferente da palavra-passe que recebeu.' : error.message); return; }

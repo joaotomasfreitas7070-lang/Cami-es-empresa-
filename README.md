@@ -156,3 +156,9 @@ Fotos semanais das casas das obras, com regras e avisos aos encarregados: ver [`
 - **Mais → Eu → 🪪 Os meus documentos**: Cartão de Cidadão, carta, Cartão Europeu de Seguro de Doença, IBAN, ficha de aptidão e outros. Tudo opcional.
 - Só a própria pessoa vê, envia e apaga as suas fotos (nem o patrão nem o RH). As regras estão na base de dados.
 - Se alguém sair da empresa, deve apagar as suas fotos antes; quem gere o Supabase também as pode apagar em Storage → documentos.
+
+## 🛡️ Segurança (atualização 10)
+- `supabase/equipa-10.sql` (aplicado a 27/12/2026): uma só empresa, sem acesso sem sessão, dados pessoais dos colegas filtrados, ficheiros só para quem vê o registo.
+- As bibliotecas estão em `lib/` (supabase-js 2.118.0 e jszip 3.10.1): a app não corre código de outros sites.
+- Cada página tem uma lista do que pode carregar (Content-Security-Policy, no topo do HTML). Um serviço novo tem de ser lá acrescentado.
+- Em `clientes/index.html` os scripts estão autorizados pela sua impressão digital: **quem mudar um script tem de atualizar o `sha256-…`**, senão o formulário deixa de funcionar.

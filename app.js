@@ -1262,7 +1262,7 @@ async function zipContabilista() {
   const btn = $('#btnZipContabilista'), txt = btn.textContent;
   aJuntarZip = true; btn.disabled = true; btn.textContent = '⏳ A juntar os documentos…';
   try {
-    await carregarScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
+    await carregarScript('lib/jszip.min.js');
     const zip = new window.JSZip(), periodo = mes || 'tudo', usados = new Set(), falharam = [];
     const limpo = (s) => String(s || '').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60);
     const nomeUnico = (pasta, base, ext) => { let n = `${pasta}/${base}.${ext}`, i = 2; while (usados.has(n)) n = `${pasta}/${base} (${i++}).${ext}`; usados.add(n); return n; };
@@ -1422,7 +1422,7 @@ const Nuvem = {
     const ext = (ficheiro.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
     const caminho = `${Equipa.pasta('faturas')}/${viagemId}-${Date.now()}.${ext}`;
     aviso('📤 A enviar a fatura…');
-    const { error } = await this.cliente.storage.from('faturas').upload(caminho, ficheiro, { contentType: ficheiro.type || undefined, upsert: true });
+    const { error } = await this.cliente.storage.from('faturas').upload(caminho, ficheiro, { contentType: ficheiro.type || undefined, upsert: false });
     if (error) { aviso('❌ A fatura não foi enviada: ' + error.message); return; }
     const v = dados.viagens.find((x) => x.id === viagemId);
     if (!v) return;
@@ -1439,7 +1439,7 @@ const Nuvem = {
     for (const [i, fich] of ficheiros.entries()) {
       const ext = (fich.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
       const caminho = `${Equipa.pasta('viagens')}/${viagemId}-${Date.now()}-${i}.${ext}`;
-      const { error } = await this.cliente.storage.from('faturas').upload(caminho, fich, { contentType: fich.type || undefined, upsert: true });
+      const { error } = await this.cliente.storage.from('faturas').upload(caminho, fich, { contentType: fich.type || undefined, upsert: false });
       if (error) { aviso('❌ Documento não enviado: ' + error.message); continue; }
       novos.push({ caminho, nome: fich.name, tipo, em: hojeISO() });
     }
@@ -1606,7 +1606,7 @@ $('#nuvemSair').addEventListener('click', () => Nuvem.sair());
 /* ================= Atualização automática ================= */
 // Tem de ser igual ao número de CACHE em sw.js. O telemóvel guarda a página aberta durante dias:
 // ao voltar ao site, compara com a internet e abre a versão nova.
-const VERSAO = 44;
+const VERSAO = 45;
 let porGuardar = false; // há texto escrito num formulário
 document.addEventListener('input', (e) => { if (e.isTrusted && e.target.closest('form')) porGuardar = true; }, true);
 document.addEventListener('submit', () => { porGuardar = false; }, true);
@@ -1629,3 +1629,6 @@ if (location.protocol.startsWith('http')) setTimeout(verVersao, 2500);
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 }
+
+// Os dados da empresa guardam-se ao escrever: o formulário nunca é enviado
+$('#formEmpresaDados').addEventListener('submit', (e) => e.preventDefault());

@@ -118,7 +118,7 @@ function ecraEntrar(msg = '') {
   </form></div>`;
   $('#criarConta').onclick = async () => {
     const email = $('#fEntrar [name=email]').value.trim(), senha = $('#fEntrar [name=senha]').value;
-    if (!email || senha.length < 6) return aviso('Escreva o email e uma palavra-passe (mínimo 6 caracteres) e carregue outra vez em "Criar conta".', true);
+    if (!email || senha.length < 8) return aviso('Escreva o email e uma palavra-passe (mínimo 8 caracteres) e carregue outra vez em "Criar conta".', true);
     const { data, error } = await sb.auth.signUp({ email, password: senha, options: { emailRedirectTo: location.origin + location.pathname } });
     if (error) return falhou(/registered|exists/i.test(error.message) ? new Error('Já existe uma conta com este email: use "Entrar".') : error);
     if (data.session) { E.sessao = data.session; return depoisDeEntrar(); }
@@ -155,8 +155,8 @@ async function ecraConvite(token) {
     <div class="linha"><img class="logo" src="img/icon-192.png" alt=""><div><h1>Olá ${esc(info.nome.split(' ')[0])}!</h1><p class="suave">Casas das Obras</p></div></div>
     <p>Foi convidado para enviar todas as semanas as fotos das casas das obras. Escolha a sua palavra-passe para criar a conta.</p>
     <label class="campo">O seu email${info.email ? '' : ' (vai usá-lo para entrar)'}<input type="email" name="email" autocomplete="username" required value="${esc(info.email || '')}" ${info.email ? 'readonly' : ''}></label>
-    <label class="campo">Escolha uma palavra-passe (mínimo 6)<input type="password" name="senha" minlength="6" autocomplete="new-password" required></label>
-    <label class="campo">Repita a palavra-passe<input type="password" name="senha2" minlength="6" autocomplete="new-password" required></label>
+    <label class="campo">Escolha uma palavra-passe (mínimo 8)<input type="password" name="senha" minlength="8" autocomplete="new-password" required></label>
+    <label class="campo">Repita a palavra-passe<input type="password" name="senha2" minlength="8" autocomplete="new-password" required></label>
     <button class="b p grande" type="submit">Criar a minha conta</button>
     <p class="suave peq">Guarde bem a palavra-passe: vai usá-la sempre para entrar.</p>
   </form></div>`;
@@ -182,7 +182,7 @@ async function ecraConvite(token) {
 
 function novaSenha() {
   janela(`<form id="fSenha"><h2>Nova palavra-passe</h2>
-    <label class="campo">Palavra-passe nova<input type="password" name="s" minlength="6" required autocomplete="new-password"></label>
+    <label class="campo">Palavra-passe nova<input type="password" name="s" minlength="8" required autocomplete="new-password"></label>
     <button class="b p" type="submit">Guardar</button></form>`);
   $('#fSenha').onsubmit = async (ev) => {
     ev.preventDefault();
@@ -895,10 +895,11 @@ function editarPessoa(p = {}) {
 }
 
 function criarConta(p) {
-  const sugestao = 'Casa' + Math.floor(1000 + Math.random() * 9000);
+  // 10 letras e números ao acaso, sem os que se confundem (0/O, 1/l)
+  const sugestao = [...crypto.getRandomValues(new Uint32Array(10))].map((n) => 'abcdefghjkmnpqrstuvwxyz23456789'[n % 31]).join('');
   janela(`<form id="fConta"><h2>Criar conta de ${esc(p.nome)}</h2>
     <p class="suave">Email: <b>${esc(p.email)}</b>. A seguir pode enviar as instruções por WhatsApp, SMS ou email.</p>
-    <label class="campo">Palavra-passe inicial<input name="senha" minlength="6" required value="${sugestao}"></label>
+    <label class="campo">Palavra-passe inicial<input name="senha" minlength="8" required value="${sugestao}"></label>
     <div class="linha"><button class="b p" type="submit">Criar conta</button><button class="b" type="button" data-fechar>Cancelar</button></div></form>`);
   $('#fConta').onsubmit = async (ev) => {
     ev.preventDefault();

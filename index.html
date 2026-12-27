@@ -2,6 +2,8 @@
 <html lang="pt-PT">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://elrxjvqitdhovhqfdgdw.supabase.co; connect-src 'self' https://elrxjvqitdhovhqfdgdw.supabase.co wss://elrxjvqitdhovhqfdgdw.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -38,8 +40,8 @@
         </div>
         <div id="bloqNovaSenhaBloco" hidden>
           <p class="ajuda">É a sua primeira entrada: escolha a <b>sua</b> palavra-passe (a que recebeu do RH deixa de funcionar).</p>
-          <label>Nova palavra-passe<input type="password" name="senhaNova" autocomplete="new-password" minlength="6"></label>
-          <label>Repita a palavra-passe<input type="password" name="senhaNova2" autocomplete="new-password" minlength="6"></label>
+          <label>Nova palavra-passe<input type="password" name="senhaNova" autocomplete="new-password" minlength="8"></label>
+          <label>Repita a palavra-passe<input type="password" name="senhaNova2" autocomplete="new-password" minlength="8"></label>
         </div>
         <div id="bloqFaceIdOferta" hidden>
           <p class="ajuda">✅ PIN guardado! Quer abrir a app também com o <b>Face ID / impressão digital</b>?</p>
@@ -858,7 +860,7 @@
             <p class="ajuda">A pessoa, o RH e a logística são avisados 60, 30 e 7 dias antes de terminar.</p>
           </details>
           <div id="blocoSenhaInicial">
-            <label>Palavra-passe inicial (para a 1.ª entrada)<input type="text" name="senha_inicial" minlength="6" autocomplete="off" autocapitalize="off" placeholder="mínimo 6 caracteres"></label>
+            <label>Palavra-passe inicial (para a 1.ª entrada)<input type="text" name="senha_inicial" minlength="8" autocomplete="off" autocapitalize="off" placeholder="mínimo 8 caracteres"></label>
             <p class="ajuda">🔑 Com palavra-passe, a conta fica criada já: dê à pessoa o <b>email</b> e esta <b>palavra-passe</b>.
               Na primeira entrada ela escolhe a sua própria palavra-passe e cria o PIN. Sem palavra-passe, envie o convite 📤 e ela cria a conta.</p>
           </div>
@@ -1060,8 +1062,8 @@
         </form>
         <form id="nuvemNovaSenha" hidden>
           <h3 id="novaSenhaTitulo">🔑 Escolha a nova palavra-passe</h3>
-          <label>Nova palavra-passe<input type="password" name="senha" autocomplete="new-password" minlength="6" required></label>
-          <label>Repita a palavra-passe<input type="password" name="confirmar" autocomplete="new-password" minlength="6" required></label>
+          <label>Nova palavra-passe<input type="password" name="senha" autocomplete="new-password" minlength="8" required></label>
+          <label>Repita a palavra-passe<input type="password" name="confirmar" autocomplete="new-password" minlength="8" required></label>
           <button type="submit" class="principal">Guardar nova palavra-passe</button>
           <button type="button" class="cancelar" id="novaSenhaCancelar">Cancelar</button>
         </form>
@@ -1195,7 +1197,7 @@
 
       <div class="pag" id="pag-empresa" data-perm="financeiro">
       <h2>🏢 Dados da empresa</h2>
-      <form id="formEmpresaDados" class="formulario" onsubmit="return false">
+      <form id="formEmpresaDados" class="formulario">
         <p class="ajuda">Aparecem nos orçamentos e nos comprovativos de entrega.</p>
         <div class="grid2"><label>NIF<input type="text" name="empNif" inputmode="numeric"></label><label>Telefone<input type="tel" name="empTelefone"></label></div>
         <div class="grid2"><label>Email<input type="email" name="empEmail"></label><label>Morada<input type="text" name="empMorada"></label></div>
@@ -1261,7 +1263,8 @@
     <div class="botoes"><button type="button" class="principal" id="orcEnviar">📤 Enviar ou guardar PDF</button><button type="button" id="orcFechar">Fechar</button></div>
   </div></div>
   <div id="impressao"></div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="moldura.js"></script>
+  <script src="lib/supabase.js"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
   <script src="equipa.js"></script>

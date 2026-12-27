@@ -1,10 +1,10 @@
 // Guarda uma cópia do site no dispositivo para abrir sem internet.
 // Estratégia: tenta sempre a versão mais recente da internet; sem rede usa a cópia.
-const CACHE = 'freitas-v44';
+const CACHE = 'freitas-v45';
 const FICHEIROS = [
   './', 'index.html', 'style.css', 'app.js', 'equipa.js', 'ponto.js', 'regras.js', 'rh.js', 'pdf.js', 'comercial.js', 'verificacao.js', 'organizar.js', 'config.js', 'manifest.webmanifest',
   'img/capa.png', 'img/icone-carrinha-192.png', 'img/logo-simples.png', 'img/favicon.png', 'img/icone-carrinha-180.png',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js',
+  'moldura.js', 'lib/supabase.js', 'lib/jszip.min.js',
 ];
 
 self.addEventListener('install', (e) => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (e) => {
   // Dados e faturas (Supabase) nunca passam pela cópia.
   if (url.hostname.endsWith('supabase.co')) return;
   const nosso = url.origin === self.location.origin;
-  if (!nosso && !['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) return;
+  if (!nosso && !['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) return;
 
   e.respondWith((async () => {
     try {

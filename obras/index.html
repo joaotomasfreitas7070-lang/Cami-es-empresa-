@@ -2,6 +2,8 @@
 <html lang="pt-PT">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://pxeykqczmjffadtmiqwt.supabase.co; connect-src 'self' https://pxeykqczmjffadtmiqwt.supabase.co wss://pxeykqczmjffadtmiqwt.supabase.co; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -37,7 +39,8 @@
   </div>
   <div id="aviso" class="aviso" role="status" hidden></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
+  <script src="../moldura.js"></script>
+  <script src="../lib/supabase.js"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>

@@ -1,8 +1,8 @@
 // Casas das Obras — guarda o site no telemóvel e recebe os avisos (Web Push).
-const CACHE = 'casas-v1';
+const CACHE = 'casas-v2';
 const FICHEIROS = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'img/icon-192.png', 'img/apple-touch-icon.png',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js'];
+  '../moldura.js', '../lib/supabase.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(FICHEIROS.map((f) => c.add(f).catch(() => null)))));
@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.hostname.endsWith('supabase.co')) return;           // dados e fotos: sempre da internet
   const nosso = url.origin === self.location.origin;
-  if (!nosso && !['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) return;
+  if (!nosso && !['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname)) return;
   e.respondWith((async () => {
     try {
       const resp = await fetch(req);
