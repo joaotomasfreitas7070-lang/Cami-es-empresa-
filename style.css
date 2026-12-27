@@ -745,3 +745,15 @@ a.linha-menu { text-decoration: none; }
 :not(h2):not(.subnav) + .abrir-form { margin-top: 14px; }
 @media (prefers-color-scheme: dark) { button.link { color: #ff6b66; } }
 .so-para-si { margin: 14px 0 18px; }
+
+/* Os meus documentos: fotos opcionais */
+.meus-dados h4 { margin: 14px 0 2px; font-size: 1rem; }
+.meus-dados h4 small { color: var(--suave); font-weight: 500; }
+.foto-doc { padding: 12px 0; border-top: 1px solid var(--borda); }
+.foto-doc b { display: block; font-size: .95rem; }
+.foto-doc small { color: var(--suave); }
+.foto-doc small .ok { color: var(--verde); font-weight: 700; }
+#formMeusDocs { margin-top: 18px; border-top: 1px solid var(--borda); }
+/* No iPhone, uma data vazia ficava com a caixa mais baixa do que as outras */
+input[type=date], input[type=time], input[type=month] { min-height: 40px; }
+.meus-dados .grid2, .meus-dados .grid3, .docs-conducao .grid2, .docs-conducao .grid3 { align-items: end; }

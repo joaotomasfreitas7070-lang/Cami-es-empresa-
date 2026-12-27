@@ -135,6 +135,30 @@ const sobrepoe = (a, b) => a.inicio <= b.fim && b.inicio <= a.fim;
 
 // Documentos de condução de cada pessoa
 const DOCS_PESSOA = [['carta_validade', 'Carta de condução'], ['cqm_validade', 'CAM / carta de qualificação'], ['tacografo_validade', 'Cartão de tacógrafo'], ['exame_medico_validade', 'Exame médico']];
+// Os erros do Storage não trazem código: aqui só conta como falta de rede se for mesmo
+const semRede = (e) => navigator.onLine === false || /fetch|network|load failed/i.test(e?.message || '');
+// Fotos opcionais que cada pessoa pode guardar (a chave é o início do nome do ficheiro)
+const FOTOS_DOCS = [
+  ['cc_frente', 'Cartão de Cidadão: frente', 'opcional'], ['cc_verso', 'Cartão de Cidadão: verso', 'opcional'],
+  ['carta_frente', 'Carta de condução: frente', 'opcional'], ['carta_verso', 'Carta de condução: verso', 'opcional'],
+  ['saude_europa', 'Cartão Europeu de Seguro de Doença', 'opcional · útil nas viagens a Espanha'],
+  ['iban', 'Comprovativo de IBAN', 'opcional · para receber o ordenado'],
+  ['aptidao', 'Ficha de aptidão (medicina do trabalho)', 'opcional · só a folha que diz "apto"'],
+  ['outro', 'Outros documentos', 'opcional · pode juntar vários'],
+];
+// Passa a foto a JPEG com 2000 px no máximo: fica leve, legível e sem a localização
+async function fotoDocJpeg(f) {
+  const url = URL.createObjectURL(f);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const e = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.naturalWidth * e), height: Math.round(img.naturalHeight * e) });
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    if (!b) throw new Error('foto');
+    return b;
+  } finally { URL.revokeObjectURL(url); }
+}
 function estadoDocsPessoa(m, limite = 60) {
   const hoje = new Date(hojeISO() + 'T00:00:00');
   return DOCS_PESSOA.filter(([k]) => m?.[k]).map(([k, nome]) => {
@@ -660,6 +684,62 @@ const Equipa = {
     this.desenhar(); desenharAvisos();
     aviso('🪪 Documentos guardados');
   },
+  /* ----- Fotos dos meus documentos (cofre privado "documentos": só o próprio vê) ----- */
+  fotosDocs: null, docEscolhido: null, docsAOcupar: '',
+  pastaDocs() { return `${this.empresa.id}/${this.user.id}`; },
+  async lerFotosDocs() {
+    if (!this.empresa || !this.user) return;
+    const dono = this.user.id;
+    const { data, error } = await this.cli().storage.from('documentos').list(this.pastaDocs(), { limit: 200, sortBy: { column: 'name', order: 'asc' } });
+    if (this.user?.id !== dono) return;
+    this.fotosDocs = error ? { dono, erro: semRede(error) ? 'Precisa de internet para ver as fotos.' : 'Não foi possível ler as fotos.' } : { dono, lista: (data || []).filter((x) => x.id) };
+    this.desenharFotosDocs();
+  },
+  desenharFotosDocs() {
+    const st = this.fotosDocs, el = $('#fotosDocs');
+    if (st && st.dono !== this.user?.id) { this.fotosDocs = null; el.innerHTML = ''; return; }
+    if (!st) { el.innerHTML = '<p class="ajuda">⏳ A ler…</p>'; return; }
+    if (st.erro) { el.innerHTML = `<p class="ajuda">⚠️ ${esc(st.erro)}</p><button type="button" class="mini" data-doc-reler>Tentar outra vez</button>`; return; }
+    const ocupado = this.docsAOcupar;
+    el.innerHTML = FOTOS_DOCS.map(([k, nome, sub]) => {
+      const meus = st.lista.filter((x) => x.name.startsWith(k + '-')), varios = k === 'outro', tem = meus.length > 0;
+      return `<div class="foto-doc"><div><b>${esc(nome)}</b><small>${ocupado === k ? '⏳ Um momento…' : tem ? `<span class="ok">✓ ${varios && meus.length > 1 ? meus.length + ' guardados' : 'guardado'}</span>` : esc(sub)}</small></div>
+        <div class="botoes mini-botoes">${meus.map((x, i) => `<button type="button" class="mini" data-doc-ver="${esc(x.name)}">👁️ Ver${varios && meus.length > 1 ? ' ' + (i + 1) : ''}</button><button type="button" class="mini mau" data-doc-apagar="${esc(x.name)}" aria-label="Apagar ${esc(nome)}">🗑️</button>`).join('')}
+        <button type="button" class="mini" data-doc-juntar="${k}" ${ocupado ? 'disabled' : ''}>${tem && !varios ? '🔄 Trocar' : '📷 Juntar'}</button></div></div>`;
+    }).join('');
+  },
+  async enviarFotoDoc(tipo, ficheiro) {
+    if (!this.user || !ficheiro || this.docsAOcupar) return;
+    this.docsAOcupar = tipo; this.desenharFotosDocs();
+    const cofre = this.cli().storage.from('documentos'), pasta = this.pastaDocs();
+    try {
+      const pdf = ficheiro.type === 'application/pdf' || /\.pdf$/i.test(ficheiro.name);
+      const corpo = pdf ? ficheiro : await fotoDocJpeg(ficheiro);
+      if (corpo.size > 10485760) { aviso('❌ O ficheiro é grande demais (máximo 10 MB).'); return; }
+      const nome = `${tipo}-${Date.now()}.${pdf ? 'pdf' : 'jpg'}`;
+      const { error } = await cofre.upload(`${pasta}/${nome}`, corpo, { contentType: pdf ? 'application/pdf' : 'image/jpeg', upsert: false });
+      if (error) { aviso(semRede(error) ? '❌ Precisa de internet para guardar a foto.' : '❌ A foto não foi guardada: ' + error.message); return; }
+      const antigos = tipo === 'outro' ? [] : (this.fotosDocs?.lista || []).filter((x) => x.name.startsWith(tipo + '-')).map((x) => `${pasta}/${x.name}`);
+      if (antigos.length) await cofre.remove(antigos);
+      aviso('🔒 Documento guardado');
+    } catch (e) {
+      aviso('❌ Não consegui ler esta foto. Tente tirar outra ou enviar em PDF.');
+    } finally {
+      this.docsAOcupar = ''; await this.lerFotosDocs();
+    }
+  },
+  async verFotoDoc(nome) {
+    const janela = window.open('', '_blank'); // o iPhone bloqueia janelas abertas depois de esperar
+    const { data, error } = await this.cli().storage.from('documentos').createSignedUrl(`${this.pastaDocs()}/${nome}`, 120);
+    if (error || !data?.signedUrl) { janela?.close(); aviso('❌ Não foi possível abrir o documento.'); return; }
+    if (janela) janela.location.href = data.signedUrl; else location.href = data.signedUrl;
+  },
+  async apagarFotoDoc(nome) {
+    if (!confirm('Apagar este documento? Não dá para recuperar.')) return;
+    const { data, error } = await this.cli().storage.from('documentos').remove([`${this.pastaDocs()}/${nome}`]);
+    aviso(error || !data?.length ? '❌ O documento não foi apagado.' : '🗑️ Documento apagado');
+    await this.lerFotosDocs();
+  },
   async guardarMeuPerfil(f) {
     if (!telValido(f.telefone)) { aviso('❌ O telemóvel não parece certo (ex: 912 345 678).'); return; }
     const anos = idade(f.data_nascimento);
@@ -938,7 +1018,7 @@ const Equipa = {
         fd.elements.carta_categorias.value = this.eu.carta_categorias || '';
       }
       const ds = estadoDocsPessoa(this.eu);
-      $('#docsEstado').innerHTML = !ds.length ? '<span class="badge neutro">por preencher</span>'
+      $('#docsEstado').innerHTML = !ds.length ? '<span class="badge neutro">opcional</span>'
         : ds.some((d) => d.dias < 0) ? '<span class="badge mau">expirado</span>' : ds.some((d) => d.alerta) ? '<span class="badge medio">a terminar</span>' : '<span class="badge ok">✓ em dia</span>';
     }
 
@@ -1369,6 +1449,19 @@ $('#listaPermissoes').addEventListener('change', (e) => {
   if (c) Equipa.mudarPermissao($('#selPapelPermissoes').value, c.dataset.permChave, c.checked);
 });
 
+$('#detMeusDocs').addEventListener('toggle', (e) => { if (e.target.open) { Equipa.desenharFotosDocs(); Equipa.lerFotosDocs(); } });
+$('#fotosDocs').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.docJuntar) { Equipa.docEscolhido = d.docJuntar; $('#ficheiroDoc').click(); }
+  else if (d.docVer) Equipa.verFotoDoc(d.docVer);
+  else if (d.docApagar) Equipa.apagarFotoDoc(d.docApagar);
+  else if ('docReler' in d) Equipa.lerFotosDocs();
+});
+$('#ficheiroDoc').addEventListener('change', (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (f) Equipa.enviarFotoDoc(Equipa.docEscolhido, f);
+});
 $('#formMeusDocs').addEventListener('submit', (e) => {
   e.preventDefault();
   Equipa.guardarMeusDocs(Object.fromEntries(new FormData(e.target)));
