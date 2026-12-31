@@ -14,7 +14,7 @@
      a app avisa, mas não muda contas. Quando for publicada, tira-se essa linha e junta-se outra, com id novo.
    - Depois de mudar: subir VERSAO (app.js) e CACHE (sw.js), os dois com o mesmo número.
    ===================================================================== */
-const REGRAS_VERIFICADAS = '2026-12-26';
+const REGRAS_VERIFICADAS = '2026-12-31';
 const REGRAS = [
   { id: 'base-2026', desde: '2026-01-01', base: true, valores: { salarioMinimo: 920, ssEmpresa: 23.75, ssTrabalhador: 11, limiteRefeicao: 6.15, limiteRefeicaoCartao: 10.46, iva: 23 },
     titulo: 'Valores de 2026', texto: 'Salário mínimo 920 €. Segurança Social: 23,75 % da empresa e 11 % da pessoa. Subsídio de refeição sem descontos até 6,15 € por dia em dinheiro ou 10,46 € em cartão. IVA normal 23 %.',
@@ -23,11 +23,14 @@ const REGRAS = [
     titulo: 'FCT deixou de contar: 0 %', texto: 'A app somava 1 % de FCT ao custo de cada pessoa. As empresas já não pagam o FCT desde 2024 e o FGCT está suspenso. Foi corrigido: o custo dos salários ficou um pouco mais baixo.',
     fonte: 'https://www.plmj.com/xms/files/03_Novidades_legislativas/2023/dezembro/FCT_e_FGCT.pdf' },
   { id: 'smn-2027-previsto', desde: '2027-01-01', previsto: true,
-    titulo: 'Salário mínimo sobe para 970 €', texto: 'Aprovado em Conselho de Ministros a 16 de dezembro, mas ainda por publicar em Diário da República. A app muda sozinha quando for publicado: quem tem ordenado de 920 € passa para 970 € a partir de janeiro.',
-    fonte: 'https://www.heraprime.com/blog/o-que-muda-nos-salarios-em-janeiro-2027' },
+    titulo: 'Salário mínimo sobe para 970 €', texto: 'Aprovado pelo Governo a 16 de dezembro e promulgado pelo Presidente a 30 de dezembro. À data de 31 de dezembro não encontrámos a publicação em Diário da República. A app muda sozinha quando for publicado: quem tem ordenado de 920 € passa para 970 € a partir de janeiro.',
+    fonte: 'https://eco.sapo.pt/2026/12/30/seguro-promulga-aumento-do-salario-minimo-para-970-euros-em-2027/' },
   { id: 'refeicao-2027-previsto', desde: '2027-01-01', previsto: true,
     titulo: 'Subsídio de refeição: limite deve subir', texto: 'O limite sem descontos deve passar de 6,15 € para 6,45 € por dia em dinheiro e de 10,46 € para 10,97 € em cartão. Falta a portaria.',
     fonte: 'https://www.doutorfinancas.pt/carreira-e-rendimentos/rendimentos/subsidio-de-refeicao-limite-isento-de-irs-volta-a-subir-em-2027/' },
+  { id: 'iva-combustiveis-2027', desde: '2027-01-01',
+    titulo: 'IVA dos combustíveis: muda quem o entrega', texto: 'A Lei n.º 65/2026 muda o IVA na venda de gasóleo e gasolina: em certas vendas, passa a ser quem compra a entregar o IVA ao Estado (autoliquidação). Não conseguimos confirmar se abrange quem abastece no posto ou com cartão de frota. A taxa normal de IVA não mudou e a app não mudou contas. O que fazer: antes de lançar as faturas de gasóleo de janeiro, pergunte ao contabilista se isto se aplica à empresa.',
+    fonte: 'https://opencapital.pt/conhecimento/o-que-muda-empresas-1-janeiro-2027/' },
 ];
 
 const Regras = {
